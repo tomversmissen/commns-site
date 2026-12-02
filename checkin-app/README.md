@@ -2,7 +2,7 @@
 
 De check-in app voor common habits (1 t/m 31 januari 2027). Komt online op www.commns.nl/checkin/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
 
-Dit is versie 0.1: het scherm Vandaag met nepdata. Login, database, foto's, Week, Feed, Mijn gegevens en Beheer volgen. De volledige handleiding (Supabase, e-mail, livegang) komt in deze README zodra die stappen gebouwd zijn.
+Stand: het scherm Vandaag (met nepdata) en de database met tests staan. Login, foto's, Week, Feed, Mijn gegevens en Beheer volgen. De volledige handleiding (Supabase, e-mail, livegang) komt in deze README zodra die stappen gebouwd zijn.
 
 ## Bekijken met nepdata
 
@@ -23,7 +23,7 @@ De gele balk bovenin bestaat alleen in de nepdata-modus. Daarmee zet je de klok 
 | Commando | Wat het doet |
 | --- | --- |
 | `npm run dev:mock` | App lokaal met nepdata |
-| `npm test` | Tests van de voortgangsregels (dagen, coulance tot 12:00, weken, label) |
+| `npm test` | Alle tests: de voortgangsregels én de database (echte migraties in een lokale Postgres, zie `../supabase/README.md`) |
 | `npm run typecheck` | TypeScript-controle |
 | `npm run build` | Productiebuild naar `dist/`, met controle op nepdata en externe domeinen |
 

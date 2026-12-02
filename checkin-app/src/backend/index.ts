@@ -10,8 +10,11 @@ export async function loadBackend(): Promise<Backend | null> {
     const { createMockBackend } = await import("./mock");
     return createMockBackend();
   }
-  // The Supabase backend is added in the next step.
-  return null;
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  if (!url || !key) return null;
+  const { createSupabaseBackend } = await import("./supabase");
+  return createSupabaseBackend(url, key);
 }
 
 export const BackendContext = createContext<Backend | null>(null);
