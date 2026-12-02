@@ -1,0 +1,78 @@
+/*
+  DESIGN TOKENS — the only place where colours, fonts, radii, spacing and type sizes live.
+
+  Current values are taken from the commns.nl landing page (monochrome: black, white, greys;
+  Inter Tight for display, Inter for text, the custom italic wordmark font).
+  When Sam's branding arrives, change this file only. Every screen reads from these variables.
+*/
+
+@font-face {
+  font-family: "Commns Logo";
+  src: url("../assets/commns-logo.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Colour */
+  --c-ink: #0b0b0b;          /* text, primary buttons, complete days */
+  --c-paper: #ffffff;        /* cards */
+  --c-bg: #f3f3f1;           /* page background */
+  --c-line: #d9d9d6;         /* borders, empty slider track */
+  --c-muted: #8a8a86;        /* secondary text, missed days */
+  --c-soft: #4a4a47;         /* body text on light */
+  --c-missed: #e6e6e2;       /* missed day fill: deliberately not red */
+  --c-on-ink: #ffffff;
+  --c-on-ink-muted: #a5a5a0;
+  --c-focus: #0b0b0b;
+  --c-error: #8a2a1e;        /* form errors only, never for a missed day */
+
+  /* Type */
+  --font-display: "Inter Tight Variable", "Inter Tight", Inter, system-ui, sans-serif;
+  --font-text: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-logo: "Commns Logo", "Inter Tight Variable", sans-serif;
+
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 19px;
+  --fs-xl: clamp(26px, 7vw, 36px);
+  --fs-hero: clamp(56px, 19vw, 112px);
+  --tracking-display: -0.035em;
+  --tracking-label: 0.08em;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --radius-photo: 10px;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --gutter: max(5vw, 18px);
+  --content-max: 560px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-slow: 900ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-slow: 0ms;
+  }
+}
