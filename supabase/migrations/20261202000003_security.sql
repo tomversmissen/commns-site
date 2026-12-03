@@ -29,6 +29,8 @@ alter table public.meeting_claims enable row level security;
 alter table public.blocked_claimants enable row level security;
 alter table public.photos enable row level security;
 alter table public.labels enable row level security;
+-- Not reachable through the API anyway (private schema); RLS on as an extra lock.
+alter table private.test_clock enable row level security;
 
 -- ---------------------------------------------------------------------------
 -- Settings: readable by everyone, writable by nobody through the API

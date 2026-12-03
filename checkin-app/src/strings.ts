@@ -217,6 +217,40 @@ export const t = {
     deleted: "Je account en je gegevens zijn verwijderd. Dank dat je meedeed.",
   },
 
+  login: {
+    title: "Inloggen",
+    intro: "Log in met je e-mailadres. Je krijgt een mail met een link en een code. Een wachtwoord is niet nodig.",
+    emailLabel: "E-mailadres",
+    send: "Stuur inloglink",
+    sending: "Versturen…",
+    checkTitle: "Check je mail",
+    checkBody: (email: string) => `We stuurden een mail naar ${email}. Open de link op dit apparaat, of vul de code uit de mail hieronder in.`,
+    codeLabel: "Code uit de mail",
+    verify: "Inloggen",
+    verifying: "Even kijken…",
+    resend: "Opnieuw sturen",
+    resendIn: (s: number) => `Opnieuw sturen kan over ${s} s`,
+    resent: "Nieuwe mail verstuurd.",
+    otherEmail: "Ander e-mailadres",
+    spam: "Geen mail gezien? Kijk ook in je spam.",
+    linkFailed: "De inloglink werkte niet. Misschien is hij verlopen of geopend in een andere browser. Vraag een nieuwe aan en gebruik de code als de link niet werkt.",
+  },
+
+  welcome: {
+    title: "Welkom",
+    intro: "Nog twee dingen, dan doe je mee met common habits.",
+    participationTitle: "Meedoen",
+    participationBody: "Je naam, je check-ins en je notities zijn zichtbaar voor de andere deelnemers. Je e-mailadres ziet niemand. Na de challenge worden je check-ins, notities en foto's verwijderd.",
+    participationCheck: "Ik doe mee en ga akkoord met de privacyverklaring.",
+    privacyLink: "Lees de privacyverklaring",
+    photosTitle: "Foto's (mag je overslaan)",
+    photosBody: "Met een foto laat je zien hoe je dag ging. Alleen deelnemers zien ze. Je kunt dit later bij Ik aan- of uitzetten.",
+    photosCheck: "Ik wil foto's kunnen delen met deelnemers.",
+    join: "Doe mee",
+    joining: "Even geduld…",
+    needConsent: "Vink aan dat je meedoet om verder te gaan.",
+  },
+
   privacyPage: {
     title: "Privacyverklaring",
     version: "versie placeholder-2026-12",
@@ -247,6 +281,11 @@ const errorCodes: Record<string, string> = {
   claim_not_open: "Dit verzoek is niet meer open.",
   invalid_name: "Kies een naam van 1 tot 40 tekens.",
   note_too_long: "Je tekst is te lang.",
+  invalid_email: "Dit e-mailadres klopt niet.",
+  invalid_code: "Deze code klopt niet of is verlopen.",
+  rate_limited: "Er zijn net te veel mails verstuurd. Probeer het over een paar minuten opnieuw.",
+  registration_closed: "Aanmelden is gesloten.",
+  registration_full: "De challenge zit vol.",
 };
 
 /** Dutch text for an error code from the database (or a generic message). */

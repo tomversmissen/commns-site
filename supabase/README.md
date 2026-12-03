@@ -25,7 +25,13 @@ Ze controleren onder andere: gisteren invullen tot 12:00 Amsterdamse tijd, dag 3
 
 ## Toepassen op een Supabase-project
 
-Komt uitgebreid in de handleiding bij livegang. In het kort: maak het project aan in een **Europese regio** (kan later niet meer gewijzigd worden) en voer de vier migraties in volgorde uit in de SQL-editor van het dashboard, of met `supabase db push`.
+Maak het project aan in een **Europese regio** (kan later niet meer gewijzigd worden). Daarna:
+
+1. **Database:** voer de vier migraties in volgorde uit in de SQL-editor van het dashboard (of plak ze samen tussen `begin;` en `commit;`), of gebruik `supabase db push`. Supabase waarschuwt voor "destructive operations": dat zijn de `revoke`-regels die standaardrechten weghalen. Dat is de bedoeling.
+2. **Authentication → URL Configuration:** zet de Site URL op het adres van de app en voeg hetzelfde adres toe bij Redirect URLs. Lokaal: `http://localhost:5173/checkin/`. Live: `https://www.commns.nl/checkin/`.
+3. **Authentication → Emails:** de mail-templates kun je pas aanpassen met een eigen mailserver (SMTP). Zonder eigen SMTP bevat de inlogmail alleen een link en geen code, en verstuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project. Voor livegang is eigen SMTP dus nodig. Zet dan in de templates "Magic link or OTP" en "Confirm sign up" zowel `{{ .ConfirmationURL }}` als de code `{{ .Token }}`.
+
+Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Stap 1 en 2 zijn gedaan, stap 3 wacht op de keuze voor een mailserver.
 
 ## Een instelling wijzigen
 

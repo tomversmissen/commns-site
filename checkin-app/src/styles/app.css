@@ -1073,6 +1073,48 @@ main {
   justify-self: start;
 }
 
+/* ---------- Login and welcome ---------- */
+
+.auth .card .btn {
+  width: 100%;
+}
+.link:disabled {
+  color: var(--c-muted);
+  text-decoration: none;
+  cursor: default;
+}
+.code-input {
+  font: 600 28px/1 var(--font-display) !important;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.check-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  margin: 0 calc(var(--space-3) * -1);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-weight: 500;
+}
+.check-row:has(input:checked) {
+  background: var(--c-bg);
+}
+.check-row input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--c-ink);
+}
+.auth .stack > .btn {
+  width: 100%;
+}
+.auth p.small {
+  margin: 0;
+}
+
 /* ---------- Mock bar (dev only) ---------- */
 
 .mockbar {

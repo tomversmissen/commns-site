@@ -1,11 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 import { BackendContext, IS_MOCK, loadBackend } from "./backend";
-import type { Backend } from "./backend/types";
+import type { AuthState, Backend } from "./backend/types";
 import type { MockBackend } from "./backend/mock";
 import { Today } from "./screens/Today";
 import { Week } from "./screens/Week";
 import { Feed } from "./screens/Feed";
 import { Me } from "./screens/Me";
+import { Login } from "./screens/Login";
+import { Welcome } from "./screens/Welcome";
 import { ErrorState, Placeholder, TodaySkeleton } from "./components/States";
 import { MockBar } from "./components/MockBar";
 import { t } from "./strings";
@@ -24,7 +26,11 @@ export function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [incoming, setIncoming] = useState(0);
   const [deleted, setDeleted] = useState(false);
+  const [auth, setAuth] = useState<AuthState | undefined>(undefined);
   const bump = () => setRefreshKey((n) => n + 1);
+  const refreshAuth = () => {
+    if (backend) backend.getAuthState().then(setAuth, () => setAuth("signed_out"));
+  };
 
   useEffect(() => {
     loadBackend().then(setBackend, () => setBackend(null));
@@ -36,32 +42,45 @@ export function App() {
     return () => removeEventListener("hashchange", onHash);
   }, []);
 
-  // In mock mode, moving the fake clock reloads the screens.
+  // Login state, also when the login link was opened in another tab.
+  useEffect(() => {
+    if (!backend) return;
+    refreshAuth();
+    return backend.onAuthChange(refreshAuth);
+  }, [backend]);
+
+  // In mock mode, moving the fake clock (or switching the account) reloads the screens.
   useEffect(() => {
     if (!backend || !IS_MOCK) return;
     const mock = backend as MockBackend;
     setDeleted(mock.isDeleted());
     return mock.subscribe(() => {
       setDeleted(mock.isDeleted());
+      refreshAuth();
       bump();
     });
   }, [backend]);
 
   // Badge on the Week tab: confirmations waiting for me.
   useEffect(() => {
-    if (!backend || deleted) return;
+    if (!backend || deleted || auth !== "ready") return;
     backend.getIncomingClaims().then((c) => setIncoming(c.length), () => {});
-  }, [backend, refreshKey, route, deleted]);
+  }, [backend, refreshKey, route, deleted, auth]);
+
+  const ready = auth === "ready" && !deleted;
 
   let screen;
   if (backend === undefined) screen = <TodaySkeleton />;
   else if (backend === null) screen = <ErrorState message={t.errors.noBackend} />;
   else if (deleted) screen = <div class="screen state"><p class="state-text">{t.me.deleted}</p></div>;
+  else if (route === "privacy") screen = <Privacy back={auth === "ready" ? "#/me" : "#/"} />;
+  else if (auth === undefined) screen = <TodaySkeleton />;
+  else if (auth === "signed_out") screen = <Login onDone={refreshAuth} />;
+  else if (auth === "needs_profile") screen = <Welcome onDone={refreshAuth} />;
   else if (route === "today") screen = <Today refreshKey={refreshKey} />;
   else if (route === "week") screen = <Week refreshKey={refreshKey} onChanged={bump} />;
   else if (route === "feed") screen = <Feed refreshKey={refreshKey} />;
   else if (route === "me") screen = <Me refreshKey={refreshKey} onDeleted={() => setDeleted(true)} />;
-  else if (route === "privacy") screen = <Privacy />;
   else screen = <Placeholder />;
 
   const tabs = [
@@ -81,7 +100,7 @@ export function App() {
         <span class="lbl muted">{t.challenge}</span>
       </header>
       <main id="main">{screen}</main>
-      {!deleted && (
+      {ready && (
         <nav class="tabs" aria-label="Hoofdmenu">
           {tabs.map(([r, href, label, badge]) => (
             <a key={r} href={href} aria-current={route === r ? "page" : undefined}>
@@ -101,7 +120,7 @@ export function App() {
   );
 }
 
-function Privacy() {
+function Privacy({ back }: { back: string }) {
   // PLACEHOLDER: replace with the final privacy statement (to-do item 12, legal review).
   return (
     <div class="screen">
@@ -110,7 +129,7 @@ function Privacy() {
         <p class="lbl muted">{t.privacyPage.version}</p>
       </header>
       <p class="page-sub">{t.privacyPage.body}</p>
-      <a class="link" href="#/me">{t.privacyPage.back}</a>
+      <a class="link" href={back}>{t.privacyPage.back}</a>
     </div>
   );
 }

@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
+  AuthState, Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
 } from "./types";
 import type { IsoDate } from "../lib/dates";
 
@@ -26,6 +26,14 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
   const client = createClient(url, key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
   });
+
+  // Opening the login link lands here with ?code=... (or ?error=... when it expired). supabase-js exchanges
+  // the code while initialising; getSession() waits for that. Then the query string is cleaned up.
+  const params = new URLSearchParams(location.search);
+  const cameFromLink = params.has("code") || params.has("error") || params.has("error_description");
+  const { data: initial } = await client.auth.getSession();
+  const linkError = cameFromLink && !initial.session;
+  if (cameFromLink) history.replaceState(null, "", location.pathname + location.hash);
 
   // The phone's clock is not trusted: measure the difference with the server once.
   let offsetMs = 0;
@@ -79,6 +87,61 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
         claimCountsForBoth: data!.claim_counts_for_both,
       };
       return config;
+    },
+
+    linkError,
+
+    async getAuthState(): Promise<AuthState> {
+      const { data } = await client.auth.getSession();
+      const uid = data.session?.user.id;
+      if (!uid) return "signed_out";
+      const [profile, consent] = await Promise.all([
+        client.from("profiles").select("id").eq("id", uid).is("deleted_at", null).maybeSingle(),
+        client.from("consents").select("id").eq("user_id", uid).eq("kind", "participation").is("withdrawn_at", null).limit(1),
+      ]);
+      fail(profile.error);
+      fail(consent.error);
+      return profile.data && (consent.data ?? []).length > 0 ? "ready" : "needs_profile";
+    },
+
+    onAuthChange(cb) {
+      // Do not call Supabase inside this callback directly (supabase-js holds a lock); defer it.
+      const { data } = client.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(cb, 0);
+      });
+      return () => data.subscription.unsubscribe();
+    },
+
+    async sendLoginEmail(email) {
+      const { error } = await client.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: `${location.origin}${import.meta.env.BASE_URL}`, shouldCreateUser: true },
+      });
+      if (!error) return;
+      if (error.status === 429 || /rate limit/i.test(error.message)) throw new Error("rate_limited");
+      if (/invalid|email/i.test(error.message) && error.status === 400) throw new Error("invalid_email");
+      throw new Error(error.message);
+    },
+
+    async verifyLoginCode(email, code) {
+      const { error } = await client.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+      if (!error) return;
+      if (error.status === 429) throw new Error("rate_limited");
+      throw new Error("invalid_code");
+    },
+
+    async completeSignup(name, photos) {
+      const clean = name.trim();
+      if (clean.length < 1 || clean.length > 40) throw new Error("invalid_name");
+      const steps: [string, Record<string, unknown>][] = [
+        ["create_profile", { p_display_name: clean }],
+        ["give_consent", { p_kind: "participation" }],
+      ];
+      if (photos) steps.push(["give_consent", { p_kind: "photos" }]);
+      for (const [fn, args] of steps) {
+        const { error } = await client.rpc(fn, args);
+        fail(error);
+      }
     },
 
     async getProfile(): Promise<Profile | null> {

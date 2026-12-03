@@ -155,12 +155,27 @@ export interface MyData {
   claims: number;
 }
 
+/** signed_out: show login. needs_profile: logged in, but no name or participation consent yet. */
+export type AuthState = "signed_out" | "needs_profile" | "ready";
+
 /** Everything the screens need. Implemented by the Supabase backend and by the mock. */
 export interface Backend {
   kind: "supabase" | "mock";
   /** Server time. The client clock is never trusted. */
   now(): Date;
   getConfig(): Promise<ChallengeConfig>;
+
+  // Login and joining
+  getAuthState(): Promise<AuthState>;
+  /** Called when the login state changes, also from another tab (the magic link opens a new tab). */
+  onAuthChange(cb: () => void): () => void;
+  /** True when the app was opened from a login link that did not work (expired, or opened in another browser). */
+  linkError: boolean;
+  sendLoginEmail(email: string): Promise<void>;
+  verifyLoginCode(email: string, code: string): Promise<void>;
+  /** Creates the profile and records participation consent (and photo consent when chosen). */
+  completeSignup(name: string, photos: boolean): Promise<void>;
+
   getProfile(): Promise<Profile | null>;
   getProgress(): Promise<Progress>;
   getCheckIn(day: IsoDate): Promise<CheckIn | null>;

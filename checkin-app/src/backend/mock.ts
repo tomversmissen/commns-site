@@ -22,6 +22,7 @@ import type {
   ParticipantCounter,
   ParticipantRef,
   Profile,
+  AuthState,
 } from "./types";
 
 export const mockConfig: ChallengeConfig = {
@@ -39,9 +40,13 @@ export const mockConfig: ChallengeConfig = {
 
 export type Scenario = "on_track" | "label_lost";
 
+/** ready: logged in. signed_out: existing account, logged out. new: logged out, no account yet. */
+export type MockAccount = "ready" | "signed_out" | "new";
+
 export interface MockControls {
   clock: Date;
   scenario: Scenario;
+  account: MockAccount;
 }
 
 const STORE_KEY = "commns-mock-v2";
@@ -76,6 +81,9 @@ interface StoredClaim {
 interface Stored {
   clock: string;
   scenario: Scenario;
+  auth: AuthState;
+  /** After logging in: welcome screen (true) or straight into the app. */
+  newUser: boolean;
   displayName: string;
   photoConsent: boolean;
   deleted: boolean;
@@ -98,13 +106,13 @@ function seedClaims(): StoredClaim[] {
 
 function fresh(): Stored {
   // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
-  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [] };
+  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [] };
 }
 
 function load(): Stored {
   try {
     const raw = sessionStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw) as Stored;
+    if (raw) return { ...fresh(), ...(JSON.parse(raw) as Partial<Stored>) };
   } catch {
     /* ignore */
   }
@@ -227,12 +235,17 @@ export function createMockBackend() {
     marker: "__COMMNS_MOCK_BACKEND__",
     now: clock,
     get controls() {
-      return { clock: clock(), scenario: state.scenario };
+      const account: MockAccount = state.auth === "ready" ? "ready" : state.newUser ? "new" : "signed_out";
+      return { clock: clock(), scenario: state.scenario, account };
     },
     isDeleted: () => state.deleted,
     setControls(c) {
       if (c.clock) state.clock = c.clock.toISOString();
       if (c.scenario) state.scenario = c.scenario;
+      if (c.account) {
+        state.auth = c.account === "ready" ? "ready" : "signed_out";
+        state.newUser = c.account === "new";
+      }
       save();
     },
     reset() {
@@ -247,6 +260,40 @@ export function createMockBackend() {
 
     async getConfig() {
       return mockConfig;
+    },
+
+    linkError: false,
+
+    async getAuthState() {
+      return state.auth;
+    },
+
+    onAuthChange() {
+      return () => {};
+    },
+
+    async sendLoginEmail(email: string) {
+      await sleep(500);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) throw new Error("invalid_email");
+    },
+
+    // Any 6 digits work, except 000000 (to see the error).
+    async verifyLoginCode(_email: string, code: string) {
+      await sleep(500);
+      if (!/^\d{6}$/.test(code) || code === "000000") throw new Error("invalid_code");
+      state.auth = state.newUser ? "needs_profile" : "ready";
+      persist();
+    },
+
+    async completeSignup(name: string, photos: boolean) {
+      await sleep(500);
+      const clean = name.trim();
+      if (clean.length < 1 || clean.length > 40) throw new Error("invalid_name");
+      state.displayName = clean;
+      state.photoConsent = photos;
+      state.auth = "ready";
+      state.newUser = false;
+      persist();
     },
 
     async getProfile(): Promise<Profile> {
@@ -450,6 +497,8 @@ export function createMockBackend() {
 
     async signOut() {
       await sleep(100);
+      state.auth = "signed_out";
+      persist();
     },
   };
 

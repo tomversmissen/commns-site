@@ -1,5 +1,5 @@
 // Only rendered in mock mode. Lets you move the fake clock through the challenge.
-import type { MockBackend, Scenario } from "../backend/mock";
+import type { MockAccount, MockBackend, Scenario } from "../backend/mock";
 
 const presets: [string, string][] = [
   ["2026-12-02T10:00:00Z", "2 dec · voor de start"],
@@ -12,7 +12,7 @@ const presets: [string, string][] = [
 ];
 
 export function MockBar({ backend }: { backend: MockBackend }) {
-  const { clock, scenario } = backend.controls;
+  const { clock, scenario, account } = backend.controls;
   const amsterdam = new Intl.DateTimeFormat("nl-NL", {
     timeZone: "Europe/Amsterdam",
     weekday: "short",
@@ -52,6 +52,15 @@ export function MockBar({ backend }: { backend: MockBackend }) {
       >
         <option value="on_track">alles gehaald</option>
         <option value="label_lost">5 jan foods gemist</option>
+      </select>
+      <select
+        aria-label="Account"
+        value={account}
+        onChange={(e) => backend.setControls({ account: (e.target as HTMLSelectElement).value as MockAccount })}
+      >
+        <option value="ready">ingelogd</option>
+        <option value="signed_out">uitgelogd</option>
+        <option value="new">nieuw, nog geen account</option>
       </select>
       <button type="button" onClick={() => backend.reset()}>reset</button>
     </div>
