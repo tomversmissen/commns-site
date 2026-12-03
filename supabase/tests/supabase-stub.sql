@@ -30,6 +30,8 @@ create table storage.objects (
   bucket_id text references storage.buckets (id),
   name text not null,
   owner uuid,
+  metadata jsonb,
+  created_at timestamptz default now(),
   unique (bucket_id, name)
 );
 create function storage.foldername(name text) returns text[] language sql immutable as $$

@@ -159,6 +159,35 @@ export interface MyData {
   claims: number;
 }
 
+// ---------- Beheer (admins only; the database refuses everyone else) ----------
+
+export interface AdminParticipant {
+  id: string;
+  displayName: string;
+  email: string | null;
+  isAdmin: boolean;
+  joinedOn: IsoDate;
+  /** False when someone has a profile but no participation consent (does not take part). */
+  participant: boolean;
+  progress: Progress;
+  afterMidnightDays: IsoDate[];
+  label: { awardedAt: string; note: string | null } | null;
+}
+
+export interface AdminClaim {
+  id: string;
+  weekNo: number;
+  claimantName: string;
+  otherName: string;
+  isFreeText: boolean;
+  note: string | null;
+  status: ClaimStatus;
+  declineReason: "not_true" | "already_knew" | null;
+  adminNote: string | null;
+  requestedAt: string;
+  respondedAt: string | null;
+}
+
 /** signed_out: show login. needs_profile: logged in, but no name or participation consent yet. */
 export type AuthState = "signed_out" | "needs_profile" | "ready";
 
@@ -212,4 +241,13 @@ export interface Backend {
   deleteMyPhotos(): Promise<void>;
   deleteAccount(): Promise<void>;
   signOut(): Promise<void>;
+
+  // Beheer
+  adminParticipants(): Promise<AdminParticipant[]>;
+  adminClaims(): Promise<AdminClaim[]>;
+  adminDecideClaim(claimId: string, approve: boolean, note: string | null): Promise<void>;
+  /** force: award to someone who is not finished_eligible; needs a note. */
+  adminSetLabel(userId: string, award: boolean, note: string | null, force?: boolean): Promise<void>;
+  /** Awards to the listed people who are finished_eligible and have no label yet. Returns how many. */
+  adminAwardEligible(userIds: string[]): Promise<number>;
 }

@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  AuthState, Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
+  AdminClaim, AdminParticipant, AuthState, Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
 } from "./types";
 import type { IsoDate } from "../lib/dates";
 
@@ -424,6 +424,36 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
     async signOut() {
       const { error } = await client.auth.signOut();
       fail(error);
+    },
+
+    // ---------- Beheer ----------
+
+    async adminParticipants() {
+      const { data, error } = await client.rpc("admin_participants");
+      fail(error);
+      return (data ?? []) as AdminParticipant[];
+    },
+
+    async adminClaims() {
+      const { data, error } = await client.rpc("admin_claims");
+      fail(error);
+      return (data ?? []) as AdminClaim[];
+    },
+
+    async adminDecideClaim(claimId, approve, note) {
+      const { error } = await client.rpc("admin_decide_claim", { p_claim_id: claimId, p_approve: approve, p_note: note });
+      fail(error);
+    },
+
+    async adminSetLabel(userId, award, note, force = false) {
+      const { error } = await client.rpc("admin_set_label", { p_user_id: userId, p_award: award, p_note: note, p_force: force });
+      fail(error);
+    },
+
+    async adminAwardEligible(userIds) {
+      const { data, error } = await client.rpc("admin_award_eligible", { p_user_ids: userIds });
+      fail(error);
+      return data as number;
     },
   };
 }

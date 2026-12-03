@@ -81,6 +81,7 @@ export function App() {
   else if (route === "week") screen = <Week refreshKey={refreshKey} onChanged={bump} />;
   else if (route === "feed") screen = <Feed refreshKey={refreshKey} />;
   else if (route === "me") screen = <Me refreshKey={refreshKey} onDeleted={() => setDeleted(true)} />;
+  else if (route === "admin") screen = <AdminLoader refreshKey={refreshKey} />;
   else screen = <Placeholder />;
 
   const tabs = [
@@ -118,6 +119,28 @@ export function App() {
       )}
     </BackendContext.Provider>
   );
+}
+
+type AdminScreen = typeof import("./screens/Admin").default;
+let adminScreen: AdminScreen | undefined;
+
+/** Beheer is a separate chunk: participants never download it. */
+function AdminLoader({ refreshKey }: { refreshKey: number }) {
+  const [Screen, setScreen] = useState<AdminScreen | undefined>(() => adminScreen);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (Screen) return;
+    import("./screens/Admin").then(
+      (m) => {
+        adminScreen = m.default;
+        setScreen(() => m.default);
+      },
+      () => setFailed(true),
+    );
+  }, [Screen]);
+  if (failed) return <ErrorState onRetry={() => location.reload()} />;
+  if (!Screen) return <TodaySkeleton />;
+  return <Screen refreshKey={refreshKey} />;
 }
 
 function Privacy({ back }: { back: string }) {

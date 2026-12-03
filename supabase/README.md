@@ -10,6 +10,8 @@ Alles wat de check-in moet kunnen vertrouwen zit hier: tabellen, regels voor tij
 | `migrations/…02_functions.sql` | Check-in, voortgang, common people, teller. De servertijd bepaalt alles |
 | `migrations/…03_security.sql` | Rechten: row level security op elke tabel, alleen de nodige functies open |
 | `migrations/…04_storage.sql` | De privé-bucket `checkin-photos` en wie welke foto mag uploaden, zien en verwijderen |
+| `migrations/…05_photo_rules.sql` | Foto's alleen bij een eigen, nog open dag, binnen de grootte- en aantal-grenzen |
+| `migrations/…06_admin.sql` | Beheer: deelnemers, verzoeken beoordelen, label geven of intrekken. Elke functie controleert zelf of je beheerder bent |
 | `tests/supabase-stub.sql` | Alleen voor de tests. Nooit op een Supabase-project draaien |
 
 ## Testen zonder Supabase-project
@@ -31,7 +33,7 @@ Maak het project aan in een **Europese regio** (kan later niet meer gewijzigd wo
 2. **Authentication → URL Configuration:** zet de Site URL op het adres van de app en voeg hetzelfde adres toe bij Redirect URLs. Lokaal: `http://localhost:5173/checkin/`. Live: `https://www.commns.nl/checkin/`.
 3. **Authentication → Emails:** de mail-templates kun je pas aanpassen met een eigen mailserver (SMTP). Zonder eigen SMTP bevat de inlogmail alleen een link en geen code, en verstuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project. Voor livegang is eigen SMTP dus nodig. Zet dan in de templates "Magic link or OTP" en "Confirm sign up" zowel `{{ .ConfirmationURL }}` als de code `{{ .Token }}`.
 
-Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 05 staan erop, stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
+Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 06 staan erop, stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
 
 ## Een instelling wijzigen
 
@@ -52,6 +54,17 @@ update storage.buckets set file_size_limit = (select photo_max_bytes from public
 ```sql
 update public.profiles set is_admin = true where id = (select id from auth.users where email = 'naam@voorbeeld.nl');
 ```
+
+## Opslag en losse bestanden
+
+Alleen in de SQL-editor (niet bereikbaar vanuit de app):
+
+```sql
+select * from private.storage_usage;     -- foto's en MB per deelnemer
+select * from private.orphaned_files();  -- bestanden zonder foto-regel, bijvoorbeeld na een afgebroken upload
+```
+
+Losse bestanden kun je daarna in Storage → `checkin-photos` weghalen. Dat geldt ook voor foto's die een beheerder uit de feed heeft verwijderd: de regel is weg, het bestand blijft staan tot je het opruimt.
 
 ## Testklok
 

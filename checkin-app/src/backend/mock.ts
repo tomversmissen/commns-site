@@ -8,6 +8,8 @@ import { addDays, dateRange, isDayOpen, localNow, type IsoDate } from "../lib/da
 import { computeProgress, effectiveClaimStatus } from "../lib/progress";
 import type { PreparedPhoto } from "../lib/photo";
 import type {
+  AdminClaim,
+  AdminParticipant,
   FeedPhoto,
   Backend,
   ChallengeConfig,
@@ -101,6 +103,9 @@ interface Stored {
   /** Days whose generated sample photo was deleted. */
   removedPhotoDays: IsoDate[];
   photosWiped: boolean;
+  /** Beheer: labels and decisions on the sample free text claims. */
+  labels: Record<string, { awardedAt: string; note: string | null }>;
+  adminDecisions: Record<string, { status: ClaimStatus; note: string | null; at: string }>;
 }
 
 function seedClaims(): StoredClaim[] {
@@ -116,7 +121,7 @@ function seedClaims(): StoredClaim[] {
 
 function fresh(): Stored {
   // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
-  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [], uploads: [], removedPhotoDays: [], photosWiped: false };
+  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [], uploads: [], removedPhotoDays: [], photosWiped: false, labels: {}, adminDecisions: {} };
 }
 
 function load(): Stored {
@@ -259,6 +264,57 @@ export function createMockBackend() {
       r.readAsDataURL(b);
     });
 
+  // ----- Beheer sample data -----
+
+  /** How each sample participant behaves, so the admin table shows every kind of status. */
+  const personas: Record<string, { stopAfter?: IsoDate; partialOn?: IsoDate; joinedOn?: IsoDate; afterMidnight?: IsoDate[]; pendingWeek?: number }> = {
+    sanne: { partialOn: "2027-01-05" },
+    joris: { stopAfter: "2027-01-09" },
+    yara: { joinedOn: "2027-01-04" },
+    bas: { afterMidnight: ["2027-01-03", "2027-01-11"] },
+    fleur: { pendingWeek: 2 },
+  };
+
+  function samplePerson(p: ParticipantRef): AdminParticipant {
+    const persona = personas[p.id] ?? {};
+    const t = today();
+    const lastGenerated = addDays(t, now().minutes < mockConfig.graceMinutes ? -2 : -1);
+    const joinedOn = persona.joinedOn ?? "2026-12-20";
+    const days = dateRange(joinedOn > mockConfig.startDate ? joinedOn : mockConfig.startDate, lastGenerated).filter(
+      (d) => d <= mockConfig.endDate && (!persona.stopAfter || d <= persona.stopAfter),
+    );
+    const ins: CheckIn[] = days.map((day) => ({
+      day,
+      items: day === persona.partialOn ? { ...ALL, foods: false } : ALL,
+      note: null,
+      submittedAt: ams(day, "21:00"),
+    }));
+    const claims: MyClaim[] = [];
+    for (let w = 1; w <= mockConfig.commonPeopleWeeks; w++) {
+      const at = ams(addDays(mockConfig.startDate, (w - 1) * 7 + 2), "12:00");
+      if (Date.parse(at) > clock().getTime() || (persona.stopAfter && at.slice(0, 10) > persona.stopAfter)) continue;
+      claims.push({ weekNo: w, status: w === persona.pendingWeek ? "pending" : "confirmed", requestedAt: w === persona.pendingWeek ? new Date(clock().getTime() - 3_600_000).toISOString() : at, asOtherParty: false });
+    }
+    const label = state.labels[p.id] ?? null;
+    return {
+      id: p.id,
+      displayName: p.displayName,
+      email: `${p.id}@voorbeeld.nl`,
+      isAdmin: false,
+      joinedOn,
+      participant: true,
+      progress: computeProgress({ config: mockConfig, now: clock(), checkIns: ins, claims, joinedOn, labelAwarded: !!label }),
+      afterMidnightDays: (persona.afterMidnight ?? []).filter((d) => d <= lastGenerated),
+      label,
+    };
+  }
+
+  const sampleClaims: AdminClaim[] = [
+    { id: "a1", weekNo: 2, claimantName: "Daan", otherName: "Kees (buurman)", isFreeText: true, note: "Samen de hond uitgelaten, kent de community via Noor.", status: "pending", declineReason: null, adminNote: null, requestedAt: ams("2027-01-10", "18:00"), respondedAt: null },
+    { id: "a2", weekNo: 1, claimantName: "Bas", otherName: "Iris", isFreeText: false, note: null, status: "declined", declineReason: "not_true", adminNote: null, requestedAt: ams("2027-01-05", "20:00"), respondedAt: ams("2027-01-06", "09:00") },
+    { id: "a3", weekNo: 3, claimantName: "Mila", otherName: "Henk (opa van Sanne)", isFreeText: true, note: null, status: "pending", declineReason: null, adminNote: null, requestedAt: ams("2027-01-17", "11:00"), respondedAt: null },
+  ];
+
   const backend: Backend & { marker: string; controls: MockControls; isDeleted(): boolean; setControls(c: Partial<MockControls>): void; reset(): void; subscribe(l: () => void): () => void } = {
     kind: "mock",
     // Runtime string (not a comment, which minifiers strip): scripts/check-build.mjs fails the build if it appears.
@@ -332,7 +388,7 @@ export function createMockBackend() {
 
     async getProgress() {
       await sleep(250);
-      return computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: false });
+      return computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!state.labels[ME] });
     },
 
     async getCheckIn(day: IsoDate) {
@@ -550,6 +606,90 @@ export function createMockBackend() {
       await sleep(600);
       state.deleted = true;
       save();
+    },
+
+    // ----- Beheer -----
+
+    async adminParticipants() {
+      await sleep(400);
+      const meLabel = state.labels[ME] ?? null;
+      const mine: AdminParticipant = {
+        id: ME,
+        displayName: state.displayName,
+        email: "jij@voorbeeld.nl",
+        isAdmin: true,
+        joinedOn: "2026-12-28",
+        participant: true,
+        progress: computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!meLabel }),
+        afterMidnightDays: [],
+        label: meLabel,
+      };
+      return [mine, ...people.map(samplePerson)].sort((a, b) => a.displayName.localeCompare(b.displayName, "nl"));
+    },
+
+    async adminClaims() {
+      await sleep(250);
+      const t = clock().getTime();
+      const others = sampleClaims
+        .filter((c) => Date.parse(c.requestedAt) <= t)
+        .map((c) => {
+          const d = state.adminDecisions[c.id];
+          return d ? { ...c, status: d.status, adminNote: d.note, respondedAt: d.at } : c;
+        });
+      const mine: AdminClaim[] = visibleClaims()
+        .filter((c) => c.claimantId === ME && c.otherId === null)
+        .map((c) => ({
+          id: c.id, weekNo: c.weekNo, claimantName: state.displayName, otherName: c.otherName ?? "", isFreeText: true, note: c.note,
+          status: claimStatusAt(c), declineReason: null, adminNote: null, requestedAt: c.requestedAt,
+          respondedAt: c.outcome && Date.parse(c.outcome.at) <= t ? c.outcome.at : null,
+        }));
+      return [...others, ...mine].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+    },
+
+    async adminDecideClaim(claimId: string, approve: boolean, note: string | null) {
+      await sleep(300);
+      const status: ClaimStatus = approve ? "admin_approved" : "admin_rejected";
+      const at = clock().toISOString();
+      const own = state.claims.find((c) => c.id === claimId);
+      if (own) {
+        if (own.otherId !== null) throw new Error("not_free_text");
+        if (claimStatusAt(own) !== "pending") throw new Error("claim_not_open");
+        own.outcome = { status, at };
+      } else {
+        const c = sampleClaims.find((x) => x.id === claimId);
+        if (!c || !c.isFreeText) throw new Error("not_free_text");
+        if (state.adminDecisions[claimId]) throw new Error("claim_not_open");
+        state.adminDecisions[claimId] = { status, note: note?.trim() || null, at };
+      }
+      persist();
+    },
+
+    async adminSetLabel(userId: string, award: boolean, note: string | null, force = false) {
+      await sleep(300);
+      if (!award) {
+        delete state.labels[userId];
+      } else if (!state.labels[userId]) {
+        const row = (await backend.adminParticipants()).find((p) => p.id === userId);
+        if (!row) throw new Error("not_found");
+        if (!force && row.progress.status !== "finished_eligible") throw new Error("not_eligible");
+        if (force && !note?.trim()) throw new Error("note_required");
+        state.labels[userId] = { awardedAt: clock().toISOString(), note: note?.trim() || null };
+      }
+      persist();
+    },
+
+    async adminAwardEligible(userIds: string[]) {
+      const rows = await backend.adminParticipants();
+      let n = 0;
+      for (const id of userIds) {
+        const row = rows.find((p) => p.id === id);
+        if (row && !state.labels[id] && row.progress.status === "finished_eligible") {
+          state.labels[id] = { awardedAt: clock().toISOString(), note: null };
+          n++;
+        }
+      }
+      persist();
+      return n;
     },
 
     async signOut() {
