@@ -41,7 +41,7 @@
   --fs-md: 16px;
   --fs-lg: 19px;
   --fs-xl: clamp(26px, 7vw, 36px);
-  --fs-hero: clamp(56px, 19vw, 112px);
+  --fs-hero: clamp(36px, 10vw, 52px);
   --tracking-display: -0.035em;
   --tracking-label: 0.08em;
 

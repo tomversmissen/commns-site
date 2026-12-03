@@ -134,7 +134,7 @@ main {
 }
 /* Before the start the countdown is information, not the main event. */
 .hero-big-quiet {
-  font-size: clamp(30px, 8.5vw, 44px);
+  font-size: clamp(26px, 7vw, 34px);
 }
 .hero-small {
   margin: 0;
@@ -640,7 +640,7 @@ main {
 .page-title {
   font-size: var(--fs-xl);
   margin: 0;
-  font-size: clamp(40px, 12vw, 64px);
+  font-size: var(--fs-hero);
 }
 .page-sub {
   margin: 0;
