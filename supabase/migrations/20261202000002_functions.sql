@@ -410,9 +410,9 @@ $$;
 
 /** B's open confirmations (for the notice on Vandaag and the badge). */
 create function public.my_incoming_claims()
-returns table (id uuid, claimant_name text, week_no int, note text, requested_at timestamptz)
+returns table (id uuid, claimant_id uuid, claimant_name text, week_no int, note text, requested_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select c.id, p.display_name, c.week_no, c.note, c.requested_at
+  select c.id, c.claimant_id, p.display_name, c.week_no, c.note, c.requested_at
   from public.meeting_claims c
   join public.profiles p on p.id = c.claimant_id and p.deleted_at is null
   where c.other_user_id = auth.uid()
@@ -450,4 +450,52 @@ language sql stable security definer set search_path = '' as $$
     'inRunning', count(*) filter (where status in ('not_started', 'on_track', 'provisionally_eligible', 'finished_eligible')),
     'total', count(*))
   from s
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Mijn gegevens
+-- ---------------------------------------------------------------------------
+
+/** What is stored about the current user, for the "mijn gegevens" screen. The email comes from auth.users. */
+create function public.my_data() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'profile', jsonb_build_object('id', p.id, 'displayName', p.display_name, 'isAdmin', p.is_admin),
+    'email', (select email from auth.users where id = p.id),
+    'joinedOn', p.joined_on,
+    'consents', coalesce((
+      select jsonb_agg(jsonb_build_object('kind', c.kind, 'policyVersion', c.policy_version,
+                                          'acceptedAt', c.accepted_at, 'withdrawnAt', c.withdrawn_at) order by c.id)
+      from public.consents c where c.user_id = p.id), '[]'::jsonb),
+    'checkIns', (select count(*) from public.check_ins where user_id = p.id),
+    'photos', (select count(*) from public.photos where user_id = p.id),
+    'claims', (select count(*) from public.meeting_claims where claimant_id = p.id))
+  from public.profiles p
+  where p.id = auth.uid() and p.deleted_at is null
+$$;
+
+/**
+ * Deletes the current user's account and all their data.
+ * The app first deletes the user's photo files through the Storage API (SQL may not delete Storage files).
+ * Common people: a confirmed meeting stays, without the name, so the other person keeps their week.
+ * Everything else that involves the user (pending, declined, expired claims) is deleted.
+ */
+create function public.delete_my_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not_authenticated'; end if;
+
+  delete from public.meeting_claims
+   where (claimant_id = uid or other_user_id = uid)
+     and private.claim_status(status, other_user_id, requested_at) not in ('confirmed', 'admin_approved');
+  -- Free text claims by this user only mattered for this user.
+  delete from public.meeting_claims where claimant_id = uid and other_user_id is null;
+  update public.meeting_claims set other_deleted = true, note = null where other_user_id = uid;
+  update public.meeting_claims set claimant_deleted = true, note = null where claimant_id = uid;
+
+  -- Cascades to profile, consents, check-ins, items, photos rows, blocks and labels.
+  delete from auth.users where id = uid;
+end
 $$;

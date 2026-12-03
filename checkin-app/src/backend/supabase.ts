@@ -3,13 +3,19 @@
 // Everything that matters is enforced in the database (row level security and security definer functions).
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Backend, ChallengeConfig, CheckIn, DailyItems, IncomingClaim, ParticipantCounter, Profile, Progress } from "./types";
+import type {
+  Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
+} from "./types";
 import type { IsoDate } from "../lib/dates";
 
 /** Turns a database error like "day_closed" into an Error with that code as message. */
 function fail(error: { message: string } | null): never | void {
   if (error) throw new Error(error.message);
 }
+
+const BUCKET = "checkin-photos";
+const FEED_PAGE = 20;
+const SIGNED_URL_SECONDS = 60 * 60;
 
 function parseTime(t: string): number {
   const [h, m] = t.split(":").map(Number);
@@ -29,6 +35,25 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
 
   let config: ChallengeConfig | null = null;
 
+  async function myId(): Promise<string> {
+    const { data } = await client.auth.getUser();
+    if (!data.user) throw new Error("not_authenticated");
+    return data.user.id;
+  }
+
+  /** Storage files cannot be deleted from SQL, so the app removes them before the rows go. */
+  async function removeFiles(paths: string[]) {
+    if (paths.length === 0) return;
+    const { error } = await client.storage.from(BUCKET).remove(paths);
+    fail(error);
+  }
+
+  async function ownPhotoPaths(uid: string): Promise<string[]> {
+    const { data, error } = await client.from("photos").select("storage_path, thumb_path").eq("user_id", uid);
+    fail(error);
+    return (data ?? []).flatMap((p) => [p.storage_path, p.thumb_path]);
+  }
+
   return {
     kind: "supabase",
     client,
@@ -38,7 +63,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       if (config) return config;
       const { data, error } = await client
         .from("challenge_config")
-        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, max_note_length, common_people_weeks, claim_expiry_hours, claim_counts_for_both")
+        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, max_note_length, common_people_weeks, claim_expiry_hours, max_claims_per_week, claim_counts_for_both")
         .single();
       fail(error);
       config = {
@@ -50,6 +75,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
         maxNoteLength: data!.max_note_length,
         commonPeopleWeeks: data!.common_people_weeks,
         claimExpiryHours: data!.claim_expiry_hours,
+        maxClaimsPerWeek: data!.max_claims_per_week,
         claimCountsForBoth: data!.claim_counts_for_both,
       };
       return config;
@@ -84,8 +110,9 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
     async getIncomingClaims(): Promise<IncomingClaim[]> {
       const { data, error } = await client.rpc("my_incoming_claims");
       fail(error);
-      return ((data ?? []) as { id: string; claimant_name: string; week_no: number; note: string | null; requested_at: string }[]).map((c) => ({
+      return ((data ?? []) as { id: string; claimant_id: string; claimant_name: string; week_no: number; note: string | null; requested_at: string }[]).map((c) => ({
         id: c.id,
+        claimantId: c.claimant_id,
         claimantName: c.claimant_name,
         weekNo: c.week_no,
         note: c.note,
@@ -97,6 +124,168 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       const { data, error } = await client.rpc("participant_counter");
       fail(error);
       return data as ParticipantCounter;
+    },
+
+    // ---------- Week ----------
+
+    async getMyClaims(): Promise<ClaimView[]> {
+      const { data, error } = await client.rpc("my_claims");
+      fail(error);
+      type Row = { id: string; week_no: number; other_name: string; is_free_text: boolean; note: string | null; status: ClaimView["status"]; decline_reason: ClaimView["declineReason"]; requested_at: string };
+      return ((data ?? []) as Row[]).map((c) => ({
+        id: c.id,
+        weekNo: c.week_no,
+        otherName: c.other_name,
+        isFreeText: c.is_free_text,
+        note: c.note,
+        status: c.status,
+        declineReason: c.decline_reason,
+        requestedAt: c.requested_at,
+      }));
+    },
+
+    async searchParticipants(query: string) {
+      const uid = await myId();
+      // Escape the LIKE wildcards so a name with % or _ is searched literally.
+      const q = query.trim().replace(/[\\%_]/g, (m) => "\\" + m);
+      let req = client.from("profiles").select("id, display_name").neq("id", uid).is("deleted_at", null).order("display_name").limit(8);
+      if (q) req = req.ilike("display_name", `%${q}%`);
+      const { data, error } = await req;
+      fail(error);
+      return (data ?? []).map((p) => ({ id: p.id as string, displayName: p.display_name as string }));
+    },
+
+    async createClaim(weekNo, other, note) {
+      const { error } = await client.rpc("create_claim", {
+        p_week_no: weekNo,
+        p_other_user_id: "userId" in other ? other.userId : null,
+        p_other_name: "name" in other ? other.name : null,
+        p_note: note,
+      });
+      fail(error);
+    },
+
+    async respondToClaim(claimId, decision) {
+      const { error } = await client.rpc("respond_to_claim", { p_claim_id: claimId, p_decision: decision });
+      fail(error);
+    },
+
+    async blockClaimant(userId) {
+      const uid = await myId();
+      const { error } = await client
+        .from("blocked_claimants")
+        .upsert({ blocker_id: uid, blocked_id: userId }, { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true });
+      fail(error);
+    },
+
+    // ---------- Feed ----------
+
+    async getFeed(cursor: string | null): Promise<FeedPage> {
+      const uid = await myId();
+      // Newest day first; within a day the latest submission first. The cursor is "day|submitted_at" of the last item.
+      let req = client
+        .from("check_ins")
+        .select("id, user_id, day, note, submitted_at, profiles!inner(display_name), check_in_items(rule_key, met), photos(id, storage_path, thumb_path, width, height)")
+        .order("day", { ascending: false })
+        .order("submitted_at", { ascending: false })
+        .limit(FEED_PAGE + 1);
+      if (cursor) {
+        const [d, at] = cursor.split("|");
+        req = req.or(`day.lt.${d},and(day.eq.${d},submitted_at.lt."${at}")`);
+      }
+      const { data, error } = await req;
+      fail(error);
+      type Row = {
+        id: string; user_id: string; day: IsoDate; note: string | null; submitted_at: string;
+        profiles: { display_name: string } | { display_name: string }[];
+        check_in_items: { rule_key: keyof DailyItems; met: boolean }[];
+        photos: { id: string; storage_path: string; thumb_path: string; width: number; height: number }[];
+      };
+      const rows = (data ?? []) as unknown as Row[];
+      const page = rows.slice(0, FEED_PAGE);
+
+      // Short lived signed URLs: the bucket is private.
+      const paths = page.flatMap((r) => r.photos.flatMap((p) => [p.thumb_path, p.storage_path]));
+      const urls = new Map<string, string>();
+      if (paths.length > 0) {
+        const { data: signed, error: signError } = await client.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+        fail(signError);
+        for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+      }
+
+      const items: FeedItem[] = page.map((r) => {
+        const profile = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+        const items = { mornings: false, foods: false, hours: false, steps: false } as DailyItems;
+        for (const it of r.check_in_items) items[it.rule_key] = it.met;
+        return {
+          checkInId: r.id,
+          userId: r.user_id,
+          displayName: profile?.display_name ?? "",
+          day: r.day,
+          items,
+          note: r.note,
+          photos: r.photos
+            .filter((p) => urls.has(p.thumb_path) && urls.has(p.storage_path))
+            .map((p) => ({ id: p.id, thumbUrl: urls.get(p.thumb_path)!, fullUrl: urls.get(p.storage_path)!, width: p.width, height: p.height })),
+          isOwn: r.user_id === uid,
+        };
+      });
+      const last = page[page.length - 1];
+      return { items, next: rows.length > FEED_PAGE && last ? `${last.day}|${last.submitted_at}` : null };
+    },
+
+    async deleteCheckIn(checkInId) {
+      const uid = await myId();
+      // Own photo files first. An admin cannot delete someone else's files from the app;
+      // those are cleaned up by the retention job (see supabase/README.md).
+      const { data, error } = await client.from("photos").select("storage_path, thumb_path").eq("check_in_id", checkInId).eq("user_id", uid);
+      fail(error);
+      await removeFiles((data ?? []).flatMap((p) => [p.storage_path, p.thumb_path]));
+      const { error: delError } = await client.from("check_ins").delete().eq("id", checkInId);
+      fail(delError);
+    },
+
+    // ---------- Ik ----------
+
+    async getMyData() {
+      const { data, error } = await client.rpc("my_data");
+      fail(error);
+      if (!data) throw new Error("not_authenticated");
+      return data as MyData;
+    },
+
+    async updateDisplayName(name) {
+      const uid = await myId();
+      const clean = name.trim();
+      if (clean.length < 1 || clean.length > 40) throw new Error("invalid_name");
+      const { error } = await client.from("profiles").update({ display_name: clean }).eq("id", uid);
+      fail(error);
+    },
+
+    async setPhotoConsent(on) {
+      const { error } = await client.rpc(on ? "give_consent" : "withdraw_consent", { p_kind: "photos" });
+      fail(error);
+    },
+
+    async deleteMyPhotos() {
+      const uid = await myId();
+      await removeFiles(await ownPhotoPaths(uid));
+      const { error } = await client.from("photos").delete().eq("user_id", uid);
+      fail(error);
+    },
+
+    async deleteAccount() {
+      const uid = await myId();
+      await removeFiles(await ownPhotoPaths(uid));
+      const { error } = await client.rpc("delete_my_account");
+      fail(error);
+      // The user no longer exists on the server; only clear the local session.
+      await client.auth.signOut({ scope: "local" });
+    },
+
+    async signOut() {
+      const { error } = await client.auth.signOut();
+      fail(error);
     },
   };
 }

@@ -121,6 +121,109 @@ export const t = {
     explain: "Nog in de running betekent: nog geen dag en geen week gemist.",
   },
 
+  week: {
+    kicker: "common people",
+    title: (n: number) => `Week ${n}`,
+    titleNone: "common people",
+    intro: "Leer elke week minstens één nieuw persoon uit de community kennen. Die persoon bevestigt het hier in de app.",
+    range: (from: string, to: string) => `${from} – ${to}`,
+    state: { future: "nog niet", open: "open", pending: "in afwachting", met: "gehaald", unmet: "niet gehaald" },
+    lastDays: "29 tot en met 31 januari hebben geen weekopdracht. De dagelijkse regels gelden wel.",
+    incomingTitle: (n: number) => (n === 1 ? "Iemand wacht op jouw bevestiging" : `${n} mensen wachten op jouw bevestiging`),
+    incomingBody: (name: string, week: number) => `${name} zegt dat jullie elkaar in week ${week} hebben leren kennen.`,
+    timeLeft: (h: number) => (h < 1 ? "nog minder dan een uur om te reageren" : `nog ${h} uur om te reageren`),
+    hoursLeftShort: (h: number) => (h < 1 ? "nog minder dan een uur" : `nog ${h} uur`),
+    confirm: "Bevestigen",
+    notTrue: "Klopt niet",
+    alreadyKnew: "Kenden we al",
+    block: (name: string) => `${name} blokkeren`,
+    blockConfirm: (name: string) => `${name} kan je dan geen verzoeken meer sturen. ${name} krijgt daar geen melding van.`,
+    blockYes: "Blokkeren",
+    cancel: "Annuleren",
+    responded: "Dank je, verwerkt.",
+    formTitle: "Wie heb je deze week leren kennen?",
+    searchLabel: "Zoek een deelnemer",
+    searchPlaceholder: "Naam",
+    noResults: "Geen deelnemer gevonden met die naam.",
+    freeTextToggle: "Iemand die niet meedoet aan de challenge",
+    freeTextBack: "Toch een deelnemer zoeken",
+    freeTextLabel: "Naam",
+    freeTextHint: "Doet deze persoon niet mee, dan beoordeelt commns je verzoek. Alleen jij en de beheerder zien deze naam.",
+    noteLabel: "Waar leerden jullie elkaar kennen?",
+    send: "Vraag bevestiging",
+    sending: "Bezig…",
+    chosen: (name: string) => `Gekozen: ${name}`,
+    change: "Wijzigen",
+    sent: "Verstuurd. Je ziet hieronder wanneer er gereageerd is.",
+    claimStatus: {
+      pending: (name: string) => `wacht op ${name}`,
+      pendingAdmin: "wacht op beoordeling door commns",
+      confirmed: "bevestigd",
+      admin_approved: "goedgekeurd",
+      declined: "niet bevestigd",
+      expired: "verlopen, geen reactie",
+      admin_rejected: "niet goedgekeurd",
+    },
+    retryHint: "Telt niet mee. Je kunt deze week nog iemand anders opgeven.",
+    limitReached: "Je hebt het maximale aantal verzoeken voor deze week gedaan.",
+  },
+
+  feed: {
+    title: "Feed",
+    sub: "Alleen zichtbaar voor deelnemers.",
+    today: "Vandaag",
+    yesterday: "Gisteren",
+    empty: "Nog geen check-ins. De feed vult zich vanaf 1 januari.",
+    more: "Ouder laden",
+    end: "Dit is het begin van common habits.",
+    delete: "Verwijderen",
+    deleteAdmin: "Verwijderen (moderatie)",
+    deleteConfirm: "Deze check-in verwijderen?",
+    deleteYes: "Verwijderen",
+    photoOf: (name: string) => `Foto van ${name}`,
+    close: "Sluiten",
+    you: "jij",
+  },
+
+  me: {
+    title: "Ik",
+    nameLabel: "Je naam in de app",
+    nameHint: "Andere deelnemers zien alleen deze naam, nooit je e-mailadres.",
+    save: "Opslaan",
+    saved: "Opgeslagen.",
+    consentTitle: "Toestemming",
+    participation: "Meedoen en check-ins delen met deelnemers",
+    photos: "Foto's uploaden en delen met deelnemers",
+    given: (date: string, version: string) => `Gegeven op ${date} (versie ${version})`,
+    withdrawn: (date: string) => `Ingetrokken op ${date}`,
+    photosOffHint: "Zonder deze toestemming zien anderen je foto's niet meer en kun je geen foto's toevoegen. De rest van de app werkt gewoon.",
+    deletePhotosOffer: "Wil je je bestaande foto's ook verwijderen?",
+    deletePhotos: "Al mijn foto's verwijderen",
+    photosDeleted: "Je foto's zijn verwijderd.",
+    storedTitle: "Wat er van je bewaard wordt",
+    email: "E-mailadres",
+    joined: "Aangemeld op",
+    checkIns: "Check-ins",
+    photosCount: "Foto's",
+    claims: "Common people-verzoeken",
+    retention: "Foto's, notities en check-ins worden na afloop van de challenge verwijderd. De precieze datum staat in de privacyverklaring.",
+    privacy: "Privacyverklaring",
+    signOut: "Uitloggen",
+    admin: "Beheer",
+    dangerTitle: "Account verwijderen",
+    dangerBody: "Dit verwijdert je account, je check-ins, je foto's en je verzoeken. Dit kan niet ongedaan worden gemaakt. Een bevestigde ontmoeting blijft voor de ander tellen, zonder je naam.",
+    deleteAccount: "Account verwijderen",
+    deleteAccountYes: "Ja, verwijder alles",
+    deleted: "Je account en je gegevens zijn verwijderd. Dank dat je meedeed.",
+  },
+
+  privacyPage: {
+    title: "Privacyverklaring",
+    version: "versie placeholder-2026-12",
+    body: "Deze pagina wordt vervangen door de definitieve privacyverklaring van commns. Tot die tijd is dit een tijdelijke tekst.",
+    back: "Terug",
+  },
+
   placeholder: {
     title: "Komt in een volgende stap",
     body: "Dit scherm is nog niet gebouwd.",
@@ -133,7 +236,38 @@ export const t = {
   },
 };
 
-const weekdayFmt = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const errorCodes: Record<string, string> = {
+  day_closed: "Deze dag is gesloten.",
+  claim_not_possible: "Dit verzoek kan niet. Kies iemand anders.",
+  week_not_open: "Deze week is niet open.",
+  claim_limit_week: "Je hebt het maximale aantal verzoeken voor deze week gedaan.",
+  claim_limit_day: "Je hebt vandaag al veel verzoeken gedaan. Probeer het morgen opnieuw.",
+  cannot_claim_self: "Je kunt jezelf niet opgeven.",
+  free_text_not_allowed: "Je kunt alleen een deelnemer opgeven.",
+  claim_not_open: "Dit verzoek is niet meer open.",
+  invalid_name: "Kies een naam van 1 tot 40 tekens.",
+  note_too_long: "Je tekst is te lang.",
+};
+
+/** Dutch text for an error code from the database (or a generic message). */
+export function errorText(err: unknown): string {
+  const code = err instanceof Error ? err.message : "";
+  return errorCodes[code] ?? "Dat lukte niet. Controleer je verbinding en probeer het opnieuw.";
+}
+
+const shortFmt = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", timeZone: "UTC" });
+/** "12 januari" */
+export function formatShort(isoDate: string): string {
+  return shortFmt.format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+const dateTimeFmt = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" });
+/** "28 december 2026" for a timestamp */
+export function formatDate(ts: string): string {
+  return dateTimeFmt.format(new Date(ts));
+}
+
+const weekdayFmt =new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 /** "dinsdag 12 januari" for an ISO date (yyyy-mm-dd). */
 export function formatDay(isoDate: string): string {

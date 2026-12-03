@@ -3,22 +3,28 @@ import { BackendContext, IS_MOCK, loadBackend } from "./backend";
 import type { Backend } from "./backend/types";
 import type { MockBackend } from "./backend/mock";
 import { Today } from "./screens/Today";
+import { Week } from "./screens/Week";
+import { Feed } from "./screens/Feed";
+import { Me } from "./screens/Me";
 import { ErrorState, Placeholder, TodaySkeleton } from "./components/States";
 import { MockBar } from "./components/MockBar";
 import { t } from "./strings";
 
-type Route = "today" | "week" | "feed" | "me";
+type Route = "today" | "week" | "feed" | "me" | "privacy" | "admin";
 
 // Hash routing: GitHub Pages cannot rewrite deep links, so /checkin/#/feed instead of /checkin/feed.
 function readRoute(): Route {
   const h = location.hash.replace(/^#\/?/, "");
-  return (["week", "feed", "me"] as const).find((r) => h.startsWith(r)) ?? "today";
+  return (["week", "feed", "me", "privacy", "admin"] as const).find((r) => h.startsWith(r)) ?? "today";
 }
 
 export function App() {
   const [backend, setBackend] = useState<Backend | null | undefined>(undefined);
   const [route, setRoute] = useState<Route>(readRoute);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [incoming, setIncoming] = useState(0);
+  const [deleted, setDeleted] = useState(false);
+  const bump = () => setRefreshKey((n) => n + 1);
 
   useEffect(() => {
     loadBackend().then(setBackend, () => setBackend(null));
@@ -32,8 +38,38 @@ export function App() {
 
   // In mock mode, moving the fake clock reloads the screens.
   useEffect(() => {
-    if (backend && IS_MOCK) return (backend as MockBackend).subscribe(() => setRefreshKey((n) => n + 1));
+    if (!backend || !IS_MOCK) return;
+    const mock = backend as MockBackend;
+    setDeleted(mock.isDeleted());
+    return mock.subscribe(() => {
+      setDeleted(mock.isDeleted());
+      bump();
+    });
   }, [backend]);
+
+  // Badge on the Week tab: confirmations waiting for me.
+  useEffect(() => {
+    if (!backend || deleted) return;
+    backend.getIncomingClaims().then((c) => setIncoming(c.length), () => {});
+  }, [backend, refreshKey, route, deleted]);
+
+  let screen;
+  if (backend === undefined) screen = <TodaySkeleton />;
+  else if (backend === null) screen = <ErrorState message={t.errors.noBackend} />;
+  else if (deleted) screen = <div class="screen state"><p class="state-text">{t.me.deleted}</p></div>;
+  else if (route === "today") screen = <Today refreshKey={refreshKey} />;
+  else if (route === "week") screen = <Week refreshKey={refreshKey} onChanged={bump} />;
+  else if (route === "feed") screen = <Feed refreshKey={refreshKey} />;
+  else if (route === "me") screen = <Me refreshKey={refreshKey} onDeleted={() => setDeleted(true)} />;
+  else if (route === "privacy") screen = <Privacy />;
+  else screen = <Placeholder />;
+
+  const tabs = [
+    ["today", "#/", t.nav.today, 0],
+    ["week", "#/week", t.nav.week, incoming],
+    ["feed", "#/feed", t.nav.feed, 0],
+    ["me", "#/me", t.nav.me, 0],
+  ] as const;
 
   return (
     <BackendContext.Provider value={backend ?? null}>
@@ -44,31 +80,37 @@ export function App() {
         </a>
         <span class="lbl muted">{t.challenge}</span>
       </header>
-      <main id="main">
-        {backend === undefined ? (
-          <TodaySkeleton />
-        ) : backend === null ? (
-          <ErrorState message={t.errors.noBackend} />
-        ) : route === "today" ? (
-          <Today refreshKey={refreshKey} />
-        ) : (
-          <Placeholder />
-        )}
-      </main>
-      <nav class="tabs" aria-label="Hoofdmenu">
-        {(
-          [
-            ["today", "#/", t.nav.today],
-            ["week", "#/week", t.nav.week],
-            ["feed", "#/feed", t.nav.feed],
-            ["me", "#/me", t.nav.me],
-          ] as const
-        ).map(([r, href, label]) => (
-          <a key={r} href={href} aria-current={route === r ? "page" : undefined}>
-            {label}
-          </a>
-        ))}
-      </nav>
+      <main id="main">{screen}</main>
+      {!deleted && (
+        <nav class="tabs" aria-label="Hoofdmenu">
+          {tabs.map(([r, href, label, badge]) => (
+            <a key={r} href={href} aria-current={route === r ? "page" : undefined}>
+              <span class="tab-label">
+                {label}
+                {badge > 0 && (
+                  <span class="badge" aria-label={t.confirmations.waiting(badge)}>
+                    {badge}
+                  </span>
+                )}
+              </span>
+            </a>
+          ))}
+        </nav>
+      )}
     </BackendContext.Provider>
+  );
+}
+
+function Privacy() {
+  // PLACEHOLDER: replace with the final privacy statement (to-do item 12, legal review).
+  return (
+    <div class="screen">
+      <header class="page-head">
+        <h1 class="disp page-title">{t.privacyPage.title}</h1>
+        <p class="lbl muted">{t.privacyPage.version}</p>
+      </header>
+      <p class="page-sub">{t.privacyPage.body}</p>
+      <a class="link" href="#/me">{t.privacyPage.back}</a>
+    </div>
   );
 }

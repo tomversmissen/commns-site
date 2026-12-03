@@ -10,6 +10,7 @@ export interface ChallengeConfig {
   maxNoteLength: number;
   commonPeopleWeeks: number; // 4
   claimExpiryHours: number; // 48 (proposal, not confirmed)
+  maxClaimsPerWeek: number; // 3 (proposal)
   claimCountsForBoth: boolean; // OPEN, default true
 }
 
@@ -75,6 +76,7 @@ export interface Progress {
 
 export interface IncomingClaim {
   id: string;
+  claimantId: string;
   claimantName: string;
   weekNo: number;
   note: string | null;
@@ -92,6 +94,67 @@ export interface Profile {
   isAdmin: boolean;
 }
 
+/** A's own claim, as shown on the Week screen. Status "expired" is computed by the server. */
+export interface ClaimView {
+  id: string;
+  weekNo: number;
+  otherName: string;
+  isFreeText: boolean;
+  note: string | null;
+  status: ClaimStatus;
+  declineReason: "not_true" | "already_knew" | null;
+  requestedAt: string;
+}
+
+export interface ParticipantRef {
+  id: string;
+  displayName: string;
+}
+
+export type ClaimDecision = "confirm" | "not_true" | "already_knew";
+
+export interface FeedPhoto {
+  id: string;
+  thumbUrl: string;
+  fullUrl: string;
+  width: number;
+  height: number;
+}
+
+export interface FeedItem {
+  checkInId: string;
+  userId: string;
+  displayName: string;
+  day: IsoDate;
+  items: DailyItems;
+  note: string | null;
+  photos: FeedPhoto[];
+  isOwn: boolean;
+}
+
+export interface FeedPage {
+  items: FeedItem[];
+  /** Pass to getFeed for the next page; null when there is nothing older. */
+  next: string | null;
+}
+
+export interface Consent {
+  kind: "participation" | "photos";
+  policyVersion: string;
+  acceptedAt: string;
+  withdrawnAt: string | null;
+}
+
+export interface MyData {
+  profile: Profile;
+  email: string | null;
+  joinedOn: IsoDate;
+  consents: Consent[];
+  checkIns: number;
+  photos: number;
+  claims: number;
+}
+
 /** Everything the screens need. Implemented by the Supabase backend and by the mock. */
 export interface Backend {
   kind: "supabase" | "mock";
@@ -104,4 +167,23 @@ export interface Backend {
   submitCheckIn(day: IsoDate, items: DailyItems, note: string | null): Promise<CheckIn>;
   getIncomingClaims(): Promise<IncomingClaim[]>;
   getCounter(): Promise<ParticipantCounter>;
+
+  // Week (common people)
+  getMyClaims(): Promise<ClaimView[]>;
+  searchParticipants(query: string): Promise<ParticipantRef[]>;
+  createClaim(weekNo: number, other: { userId: string } | { name: string }, note: string | null): Promise<void>;
+  respondToClaim(claimId: string, decision: ClaimDecision): Promise<void>;
+  blockClaimant(userId: string): Promise<void>;
+
+  // Feed
+  getFeed(cursor: string | null): Promise<FeedPage>;
+  deleteCheckIn(checkInId: string): Promise<void>;
+
+  // Ik / mijn gegevens
+  getMyData(): Promise<MyData>;
+  updateDisplayName(name: string): Promise<void>;
+  setPhotoConsent(on: boolean): Promise<void>;
+  deleteMyPhotos(): Promise<void>;
+  deleteAccount(): Promise<void>;
+  signOut(): Promise<void>;
 }

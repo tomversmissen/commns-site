@@ -2,7 +2,7 @@
 
 De check-in app voor common habits (1 t/m 31 januari 2027). Komt online op www.commns.nl/checkin/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
 
-Stand: het scherm Vandaag (met nepdata) en de database met tests staan. Login, foto's, Week, Feed, Mijn gegevens en Beheer volgen. De volledige handleiding (Supabase, e-mail, livegang) komt in deze README zodra die stappen gebouwd zijn.
+Stand: de schermen Vandaag, Week, Feed en Ik (met nepdata) en de database met tests staan. De koppeling met Supabase is geschreven maar nog niet tegen een echt project getest. Login, foto's uploaden en Beheer volgen. De volledige handleiding (Supabase, e-mail, livegang) komt in deze README zodra die stappen gebouwd zijn.
 
 ## Bekijken met nepdata
 

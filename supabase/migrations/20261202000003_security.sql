@@ -141,7 +141,9 @@ grant execute on function
   public.respond_to_claim(uuid, text),
   public.my_incoming_claims(),
   public.my_claims(),
-  public.participant_counter()
+  public.participant_counter(),
+  public.my_data(),
+  public.delete_my_account()
 to authenticated;
 
 -- The public page may show the counter (numbers only) and needs the server time.

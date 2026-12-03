@@ -89,7 +89,8 @@ create table public.check_in_items (
 -- ---------------------------------------------------------------------------
 create table public.meeting_claims (
   id uuid primary key default gen_random_uuid(),
-  claimant_id uuid not null references public.profiles (id) on delete cascade,
+  claimant_id uuid references public.profiles (id) on delete set null,
+  claimant_deleted boolean not null default false, -- A deleted their account after B confirmed
   week_no int not null check (week_no between 1 and 5),
   other_user_id uuid references public.profiles (id) on delete set null,
   other_name text check (other_name is null or char_length(btrim(other_name)) between 1 and 60),
@@ -104,7 +105,8 @@ create table public.meeting_claims (
   decided_by uuid references public.profiles (id) on delete set null,
   check (other_user_id is null or other_user_id <> claimant_id),
   -- Exactly one of a participant or a free text name (after B deletes their account, neither remains).
-  check (num_nonnulls(other_user_id, other_name) = 1 or other_deleted)
+  check (num_nonnulls(other_user_id, other_name) = 1 or other_deleted),
+  check (claimant_id is not null or claimant_deleted)
 );
 create index meeting_claims_claimant on public.meeting_claims (claimant_id, week_no);
 create index meeting_claims_other on public.meeting_claims (other_user_id) where other_user_id is not null;

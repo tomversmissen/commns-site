@@ -2,17 +2,25 @@
 //
 // Fake backend for looking at the UI before any Supabase project exists. Runs only with `npm run dev:mock`.
 // Everything lives in memory (plus sessionStorage, so a reload keeps your clicks). Nothing is sent anywhere.
+// It follows the same rules as the database functions, so the screens behave the same.
 
 import { addDays, dateRange, isDayOpen, localNow, type IsoDate } from "../lib/dates";
-import { computeProgress } from "../lib/progress";
+import { computeProgress, effectiveClaimStatus } from "../lib/progress";
 import type {
   Backend,
   ChallengeConfig,
   CheckIn,
+  ClaimDecision,
+  ClaimStatus,
+  ClaimView,
   DailyItems,
+  FeedItem,
+  FeedPage,
   IncomingClaim,
   MyClaim,
+  MyData,
   ParticipantCounter,
+  ParticipantRef,
   Profile,
 } from "./types";
 
@@ -25,6 +33,7 @@ export const mockConfig: ChallengeConfig = {
   maxNoteLength: 140,
   commonPeopleWeeks: 4,
   claimExpiryHours: 48,
+  maxClaimsPerWeek: 3,
   claimCountsForBoth: true,
 };
 
@@ -35,13 +44,61 @@ export interface MockControls {
   scenario: Scenario;
 }
 
-const STORE_KEY = "commns-mock-v1";
+const STORE_KEY = "commns-mock-v2";
 const ALL: DailyItems = { mornings: true, foods: true, hours: true, steps: true };
+const ME = "me";
+
+const people: ParticipantRef[] = [
+  "Tom", "Lisa", "Daan", "Noor", "Mila", "Sanne", "Joris", "Fleur", "Bas", "Yara", "Ruben", "Iris",
+].map((n) => ({ id: n.toLowerCase(), displayName: n }));
+const nameOf = (id: string) => (id === ME ? "Steffen" : people.find((p) => p.id === id)?.displayName ?? "onbekend");
+
+/** Amsterdam winter time is UTC+1. */
+const ams = (day: IsoDate, hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCHours(h - 1, m);
+  return d.toISOString();
+};
+
+interface StoredClaim {
+  id: string;
+  claimantId: string;
+  otherId: string | null;
+  otherName: string | null;
+  weekNo: number;
+  note: string | null;
+  requestedAt: string;
+  /** Outcome and when it happens. Before that moment the claim is pending. */
+  outcome?: { status: ClaimStatus; at: string; declineReason?: "not_true" | "already_knew" };
+}
 
 interface Stored {
   clock: string;
   scenario: Scenario;
+  displayName: string;
+  photoConsent: boolean;
+  deleted: boolean;
   edits: CheckIn[];
+  claims: StoredClaim[];
+  blocked: string[];
+  hiddenFeed: string[];
+}
+
+function seedClaims(): StoredClaim[] {
+  return [
+    { id: "c1", claimantId: ME, otherId: "tom", otherName: null, weekNo: 1, note: "Samen gelopen na de kick-off.", requestedAt: ams("2027-01-03", "18:00"), outcome: { status: "confirmed", at: ams("2027-01-04", "08:10") } },
+    { id: "c2", claimantId: ME, otherId: "lisa", otherName: null, weekNo: 2, note: "Koffie na de ochtendwandeling.", requestedAt: ams("2027-01-10", "19:00"), outcome: { status: "confirmed", at: ams("2027-01-12", "15:00") } },
+    { id: "c3", claimantId: ME, otherId: "daan", otherName: null, weekNo: 3, note: null, requestedAt: ams("2027-01-17", "12:00"), outcome: { status: "confirmed", at: ams("2027-01-18", "09:00") } },
+    { id: "c4", claimantId: ME, otherId: null, otherName: "Lotte (yogales)", weekNo: 4, note: "Kent de community via Mila.", requestedAt: ams("2027-01-24", "10:00"), outcome: { status: "admin_approved", at: ams("2027-01-25", "11:00") } },
+    { id: "in1", claimantId: "noor", otherId: ME, otherName: null, weekNo: 2, note: "Samen gewandeld na de meetup.", requestedAt: ams("2027-01-11", "08:00") },
+    { id: "in2", claimantId: "mila", otherId: ME, otherName: null, weekNo: 3, note: "Gesprek bij de bakker, bleek ook mee te doen.", requestedAt: ams("2027-01-16", "17:30") },
+  ];
+}
+
+function fresh(): Stored {
+  // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
+  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [] };
 }
 
 function load(): Stored {
@@ -51,8 +108,7 @@ function load(): Stored {
   } catch {
     /* ignore */
   }
-  // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
-  return { clock: "2027-01-12T08:30:00Z", scenario: "on_track", edits: [] };
+  return fresh();
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -64,18 +120,49 @@ const notes = [
   null,
   "Soep gemaakt met alleen groente en zout.",
   null,
+  "Zwaar vandaag, toch gedaan.",
+  "Met z'n drieën gelopen.",
 ];
+
+/** Small deterministic hash, so the fake feed looks the same on every reload. */
+function hash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** A calm monochrome placeholder picture (no real photos in mock mode). */
+function fakePhoto(seed: number, w: number, h: number): string {
+  const g1 = 40 + (seed % 60);
+  const g2 = 150 + ((seed >> 3) % 80);
+  const cx = 20 + ((seed >> 5) % 60);
+  const cy = 25 + ((seed >> 7) % 50);
+  const r = 18 + ((seed >> 9) % 22);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${Math.round((100 * h) / w)}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${g2},${g2},${g2 - 4})"/><stop offset="1" stop-color="rgb(${g1},${g1},${g1})"/></linearGradient></defs><rect width="100" height="200" fill="url(#g)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgb(${g2 + 20},${g2 + 20},${g2 + 16})" opacity=".55"/><rect y="70" width="100" height="130" fill="rgb(${g1 - 20},${g1 - 20},${g1 - 20})" opacity=".35"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 
 export function createMockBackend() {
   let state = load();
   const listeners = new Set<() => void>();
+  // Data changes are only stored; the screens update themselves after their own actions.
+  const persist = () => sessionStorage.setItem(STORE_KEY, JSON.stringify(state));
+  // Test controls (clock, scenario, reset) and account deletion reload every screen.
   const save = () => {
-    sessionStorage.setItem(STORE_KEY, JSON.stringify(state));
+    persist();
     listeners.forEach((l) => l());
   };
 
   const clock = () => new Date(state.clock);
-  const today = () => localNow(clock(), mockConfig.timezone).date;
+  const now = () => localNow(clock(), mockConfig.timezone);
+  const today = () => now().date;
+
+  function claimStatusAt(c: StoredClaim): ClaimStatus {
+    const t = clock().getTime();
+    if (c.outcome && t >= Date.parse(c.outcome.at)) return c.outcome.status;
+    return effectiveClaimStatus({ weekNo: c.weekNo, status: "pending", requestedAt: c.requestedAt, asOtherParty: false }, clock(), mockConfig.claimExpiryHours, c.otherId === null);
+  }
+  const visibleClaims = () => state.claims.filter((c) => Date.parse(c.requestedAt) <= clock().getTime());
 
   /**
    * Generated history: every closed day complete (unless the scenario says otherwise).
@@ -83,35 +170,58 @@ export function createMockBackend() {
    */
   function checkIns(): CheckIn[] {
     const t = today();
-    const now = localNow(clock(), mockConfig.timezone);
-    const lastGenerated = addDays(t, now.minutes < mockConfig.graceMinutes ? -2 : -1);
+    const lastGenerated = addDays(t, now().minutes < mockConfig.graceMinutes ? -2 : -1);
     const generated: CheckIn[] = dateRange(mockConfig.startDate, lastGenerated)
       .filter((d) => d <= mockConfig.endDate)
       .map((day, i) => ({
         day,
         items: state.scenario === "label_lost" && day === "2027-01-05" ? { ...ALL, foods: false } : ALL,
         note: notes[i % notes.length],
-        submittedAt: `${day}T20:${String(10 + (i % 40)).padStart(2, "0")}:00Z`,
+        submittedAt: ams(day, "20:15"),
       }));
     const map = new Map(generated.map((c) => [c.day, c]));
     for (const e of state.edits) map.set(e.day, e);
-    return [...map.values()].filter((c) => c.day <= t);
+    return [...map.values()].filter((c) => c.day <= t && !state.hiddenFeed.includes(`${ME}:${c.day}`));
   }
 
-  function claims(): MyClaim[] {
-    const t = today();
-    const list: MyClaim[] = [];
-    // Every week: a claim on its third day. Confirmed two days later, so the current week shows "in afwachting" for a while.
-    for (let n = 1; n <= mockConfig.commonPeopleWeeks; n++) {
-      const asked = addDays(mockConfig.startDate, (n - 1) * 7 + 2);
-      if (t < asked) break;
-      const confirmed = t >= addDays(asked, 2);
-      list.push({ weekNo: n, status: confirmed ? "confirmed" : "pending", requestedAt: `${asked}T18:00:00Z`, asOtherParty: false });
-    }
-    return list;
+  function myClaimsForProgress(): MyClaim[] {
+    return visibleClaims()
+      .filter((c) => c.claimantId === ME || c.otherId === ME)
+      .map((c) => {
+        const s = claimStatusAt(c);
+        // claimStatusAt already applied expiry; pass "pending" only when still pending.
+        return { weekNo: c.weekNo, status: s, requestedAt: c.requestedAt, asOtherParty: c.claimantId !== ME };
+      });
   }
 
-  const backend: Backend & { marker: string; controls: MockControls; setControls(c: Partial<MockControls>): void; reset(): void; subscribe(l: () => void): () => void } = {
+  /** Other participants' check-ins, generated from a hash so they are stable. */
+  function othersOn(day: IsoDate): FeedItem[] {
+    return people
+      .filter((p) => hash(p.id + day) % 10 < 7) // about 7 in 10 check in on a given day
+      .map((p) => {
+        const h = hash(p.id + day + "x");
+        const items: DailyItems = { mornings: h % 9 !== 0, foods: h % 11 !== 0, hours: h % 13 !== 0, steps: h % 7 !== 0 };
+        const photoCount = h % 3 === 0 ? 1 : 0;
+        return {
+          checkInId: `${p.id}:${day}`,
+          userId: p.id,
+          displayName: p.displayName,
+          day,
+          items,
+          note: notes[h % notes.length],
+          photos: Array.from({ length: photoCount }, (_, i) => {
+            const portrait = h % 2 === 0;
+            const [w, hh] = portrait ? [1200, 1600] : [1600, 1200];
+            const src = fakePhoto(h + i, w, hh);
+            return { id: `${p.id}:${day}:${i}`, thumbUrl: src, fullUrl: src, width: w, height: hh };
+          }),
+          isOwn: false,
+        };
+      })
+      .filter((it) => !state.hiddenFeed.includes(it.checkInId));
+  }
+
+  const backend: Backend & { marker: string; controls: MockControls; isDeleted(): boolean; setControls(c: Partial<MockControls>): void; reset(): void; subscribe(l: () => void): () => void } = {
     kind: "mock",
     // Runtime string (not a comment, which minifiers strip): scripts/check-build.mjs fails the build if it appears.
     marker: "__COMMNS_MOCK_BACKEND__",
@@ -119,6 +229,7 @@ export function createMockBackend() {
     get controls() {
       return { clock: clock(), scenario: state.scenario };
     },
+    isDeleted: () => state.deleted,
     setControls(c) {
       if (c.clock) state.clock = c.clock.toISOString();
       if (c.scenario) state.scenario = c.scenario;
@@ -126,7 +237,7 @@ export function createMockBackend() {
     },
     reset() {
       sessionStorage.removeItem(STORE_KEY);
-      state = load();
+      state = fresh();
       save();
     },
     subscribe(l) {
@@ -139,19 +250,12 @@ export function createMockBackend() {
     },
 
     async getProfile(): Promise<Profile> {
-      return { id: "me", displayName: "Steffen", isAdmin: true };
+      return { id: ME, displayName: state.displayName, isAdmin: true };
     },
 
     async getProgress() {
       await sleep(250);
-      return computeProgress({
-        config: mockConfig,
-        now: clock(),
-        checkIns: checkIns(),
-        claims: claims(),
-        joinedOn: mockConfig.startDate,
-        labelAwarded: false,
-      });
+      return computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: false });
     },
 
     async getCheckIn(day: IsoDate) {
@@ -161,22 +265,24 @@ export function createMockBackend() {
 
     async submitCheckIn(day, items, note) {
       await sleep(500);
-      // Same checks the database function submit_check_in will do.
-      const now = localNow(clock(), mockConfig.timezone);
+      // Same checks the database function submit_check_in does.
+      const n = now();
       if (day < mockConfig.startDate || day > mockConfig.endDate) throw new Error("day_outside_challenge");
-      if (day > now.date) throw new Error("day_in_future");
-      if (!isDayOpen(day, now, mockConfig.graceMinutes)) throw new Error("day_closed");
+      if (day > n.date) throw new Error("day_in_future");
+      if (!isDayOpen(day, n, mockConfig.graceMinutes)) throw new Error("day_closed");
       if (note && note.length > mockConfig.maxNoteLength) throw new Error("note_too_long");
       const saved: CheckIn = { day, items, note: note || null, submittedAt: clock().toISOString() };
       state.edits = [...state.edits.filter((e) => e.day !== day), saved];
-      save();
+      state.hiddenFeed = state.hiddenFeed.filter((h) => h !== `${ME}:${day}`);
+      persist();
       return saved;
     },
 
     async getIncomingClaims(): Promise<IncomingClaim[]> {
-      const t = today();
-      if (t < "2027-01-08" || t > "2027-01-28") return [];
-      return [{ id: "c-noor", claimantName: "Noor", weekNo: Math.min(4, Math.floor((Date.parse(t) - Date.parse("2027-01-01")) / 604_800_000) + 1), note: "Samen gewandeld na de meetup.", requestedAt: `${t}T07:00:00Z` }];
+      await sleep(100);
+      return visibleClaims()
+        .filter((c) => c.otherId === ME && claimStatusAt(c) === "pending" && !state.blocked.includes(c.claimantId))
+        .map((c) => ({ id: c.id, claimantId: c.claimantId, claimantName: nameOf(c.claimantId), weekNo: c.weekNo, note: c.note, requestedAt: c.requestedAt }));
     },
 
     async getCounter(): Promise<ParticipantCounter> {
@@ -184,6 +290,166 @@ export function createMockBackend() {
       if (t < mockConfig.startDate) return { inRunning: 47, total: 47 };
       const dropped = Math.min(19, Math.floor((Date.parse(t) - Date.parse(mockConfig.startDate)) / 86_400_000 / 1.6));
       return { inRunning: 47 - dropped, total: 47 };
+    },
+
+    // ----- Week -----
+
+    async getMyClaims(): Promise<ClaimView[]> {
+      await sleep(150);
+      return visibleClaims()
+        .filter((c) => c.claimantId === ME)
+        .sort((a, b) => a.weekNo - b.weekNo || a.requestedAt.localeCompare(b.requestedAt))
+        .map((c) => {
+          const status = claimStatusAt(c);
+          return {
+            id: c.id,
+            weekNo: c.weekNo,
+            otherName: c.otherId ? nameOf(c.otherId) : c.otherName!,
+            isFreeText: !c.otherId,
+            note: c.note,
+            status,
+            declineReason: status === "declined" ? (c.outcome?.declineReason ?? null) : null,
+            requestedAt: c.requestedAt,
+          };
+        });
+    },
+
+    async searchParticipants(query: string) {
+      await sleep(80);
+      const q = query.trim().toLowerCase();
+      return people.filter((p) => !q || p.displayName.toLowerCase().includes(q)).slice(0, 8);
+    },
+
+    async createClaim(weekNo, other, note) {
+      await sleep(400);
+      // Same checks as create_claim in the database.
+      const t = today();
+      const ws = addDays(mockConfig.startDate, (weekNo - 1) * 7);
+      if (weekNo < 1 || weekNo > mockConfig.commonPeopleWeeks) throw new Error("invalid_week");
+      if (t < ws || t > addDays(ws, 6)) throw new Error("week_not_open");
+      if (visibleClaims().filter((c) => c.claimantId === ME && c.weekNo === weekNo).length >= mockConfig.maxClaimsPerWeek) throw new Error("claim_limit_week");
+      if ("userId" in other) {
+        if (other.userId === ME) throw new Error("cannot_claim_self");
+        const pairUsed = visibleClaims().some(
+          (c) => ((c.claimantId === ME && c.otherId === other.userId) || (c.claimantId === other.userId && c.otherId === ME)) && ["pending", "confirmed", "declined"].includes(claimStatusAt(c)),
+        );
+        if (pairUsed) throw new Error("claim_not_possible");
+      }
+      const id = `new-${Date.now()}`;
+      state.claims.push({
+        id,
+        claimantId: ME,
+        otherId: "userId" in other ? other.userId : null,
+        otherName: "name" in other ? other.name.trim() : null,
+        weekNo,
+        note: note?.trim() || null,
+        requestedAt: clock().toISOString(),
+        // In mock mode the other person "answers" after 3 hours, so you can see it change with +1u.
+        outcome: "userId" in other ? { status: "confirmed", at: new Date(clock().getTime() + 3 * 3_600_000).toISOString() } : undefined,
+      });
+      persist();
+    },
+
+    async respondToClaim(claimId: string, decision: ClaimDecision) {
+      await sleep(350);
+      const c = state.claims.find((x) => x.id === claimId);
+      if (!c || c.otherId !== ME) throw new Error("not_allowed");
+      if (claimStatusAt(c) !== "pending") throw new Error("claim_not_open");
+      c.outcome = decision === "confirm"
+        ? { status: "confirmed", at: clock().toISOString() }
+        : { status: "declined", at: clock().toISOString(), declineReason: decision };
+      persist();
+    },
+
+    async blockClaimant(userId: string) {
+      await sleep(200);
+      if (!state.blocked.includes(userId)) state.blocked.push(userId);
+      persist();
+    },
+
+    // ----- Feed -----
+
+    async getFeed(cursor: string | null): Promise<FeedPage> {
+      await sleep(300);
+      const t = today();
+      const newest = cursor ?? (t > mockConfig.endDate ? mockConfig.endDate : t);
+      if (newest < mockConfig.startDate) return { items: [], next: null };
+      const days = dateRange(addDays(newest, -2), newest).filter((d) => d >= mockConfig.startDate).reverse();
+      const mine = checkIns();
+      const items: FeedItem[] = [];
+      for (const day of days) {
+        const own = mine.find((c) => c.day === day);
+        if (own) {
+          const h = hash("me" + day);
+          const src = fakePhoto(h, 1600, 1200);
+          items.push({
+            checkInId: `${ME}:${day}`, userId: ME, displayName: state.displayName, day, items: own.items, note: own.note, isOwn: true,
+            photos: state.photoConsent && h % 2 === 0 ? [{ id: `me:${day}`, thumbUrl: src, fullUrl: src, width: 1600, height: 1200 }] : [],
+          });
+        }
+        const others = othersOn(day);
+        // Today: only those who already checked in by now (roughly after 07:00).
+        items.push(...(day === t ? others.filter((_, i) => i * 90 + 7 * 60 < now().minutes) : others));
+      }
+      const oldest = days[days.length - 1];
+      return { items, next: oldest > mockConfig.startDate ? addDays(oldest, -1) : null };
+    },
+
+    async deleteCheckIn(checkInId: string) {
+      await sleep(250);
+      if (!checkInId.startsWith(`${ME}:`)) throw new Error("not_allowed");
+      state.hiddenFeed.push(checkInId);
+      state.edits = state.edits.filter((e) => `${ME}:${e.day}` !== checkInId);
+      persist();
+    },
+
+    // ----- Ik -----
+
+    async getMyData(): Promise<MyData> {
+      await sleep(150);
+      const consents = [
+        { kind: "participation" as const, policyVersion: "placeholder-2026-12", acceptedAt: ams("2026-12-28", "20:04"), withdrawnAt: null },
+        { kind: "photos" as const, policyVersion: "placeholder-2026-12", acceptedAt: ams("2026-12-28", "20:04"), withdrawnAt: state.photoConsent ? null : clock().toISOString() },
+      ];
+      return {
+        profile: { id: ME, displayName: state.displayName, isAdmin: true },
+        email: "jij@voorbeeld.nl",
+        joinedOn: "2026-12-28",
+        consents,
+        checkIns: checkIns().length,
+        photos: state.photoConsent ? checkIns().filter((c) => hash("me" + c.day) % 2 === 0).length : 0,
+        claims: visibleClaims().filter((c) => c.claimantId === ME).length,
+      };
+    },
+
+    async updateDisplayName(name: string) {
+      await sleep(250);
+      const n = name.trim();
+      if (n.length < 1 || n.length > 40) throw new Error("invalid_name");
+      state.displayName = n;
+      persist();
+    },
+
+    async setPhotoConsent(on: boolean) {
+      await sleep(250);
+      state.photoConsent = on;
+      persist();
+    },
+
+    async deleteMyPhotos() {
+      await sleep(400);
+      state.photoConsent = false; // in mock mode photos only exist while consent is on
+      persist();
+    },
+
+    async deleteAccount() {
+      await sleep(600);
+      state.deleted = true;
+      save();
+    },
+
+    async signOut() {
+      await sleep(100);
     },
   };
 
