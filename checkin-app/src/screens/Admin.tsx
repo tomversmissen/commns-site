@@ -60,6 +60,8 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
       <LabelSection eligible={eligible} onChanged={reload} />
       <ParticipantsSection people={people} config={config} onChanged={reload} />
       <DeclinedSection claims={claims} />
+      <CleanupSection refreshKey={refreshKey} />
+      <InactiveSection refreshKey={refreshKey} />
       <ExportSection people={people} config={config} />
       <ConfigSection config={config} />
     </div>
@@ -359,6 +361,98 @@ function DeclinedSection({ claims }: { claims: AdminClaim[] }) {
   );
 }
 
+// ---------- Cleanup after the challenge ----------
+
+function CleanupSection({ refreshKey }: { refreshKey: number }) {
+  const backend = useBackend();
+  const [version, setVersion] = useState(0);
+  const status = useAsync(() => backend.adminCleanupStatus(), [version, refreshKey]);
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const s = status.data;
+
+  async function remove() {
+    if (!s) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const n = await backend.adminRemoveOrphanedFiles(s.orphanedFiles);
+      setMsg({ ok: true, text: t.admin.orphansDone(n) });
+      setAsk(false);
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setMsg({ ok: false, text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section class="card stack" aria-labelledby="adm-cleanup">
+      <h2 id="adm-cleanup" class="lbl">{t.admin.cleanupTitle}</h2>
+      {!s ? (
+        status.status === "error" ? <p class="err">{t.errors.loadFailed}</p> : <p class="muted small">…</p>
+      ) : (
+        <>
+          <p class="small">{t.admin.cleanupIntro(formatDate(`${s.deleteFrom}T12:00:00Z`))}</p>
+          <p class="small"><b>{s.deletedAt ? t.admin.cleanupDone(formatDate(s.deletedAt)) : t.admin.cleanupPending(formatDate(`${s.deleteFrom}T12:00:00Z`))}</b></p>
+          <p class="small">{t.admin.orphans(s.orphanedFiles.length)}</p>
+          {s.orphanedFiles.length > 0 && (
+            <>
+              <p class="muted small">{t.admin.orphansWhy}</p>
+              {!ask ? (
+                <button type="button" class="btn-ghost admin-export" onClick={() => setAsk(true)}>{t.admin.orphansButton(s.orphanedFiles.length)}</button>
+              ) : (
+                <div class="confirm-box">
+                  <p>{t.admin.orphansConfirm}</p>
+                  <div class="actions-row">
+                    <button type="button" class="btn" onClick={remove} disabled={busy}>{busy ? t.form.submitting : t.admin.orphansYes}</button>
+                    <button type="button" class="link" onClick={() => setAsk(false)}>{t.week.cancel}</button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+      {msg && <p class={msg.ok ? "ok small" : "err"} role="status">{msg.text}</p>}
+    </section>
+  );
+}
+
+// ---------- Accounts without activity ----------
+
+function InactiveSection({ refreshKey }: { refreshKey: number }) {
+  const backend = useBackend();
+  const [days, setDays] = useState(90);
+  const list = useAsync(() => backend.adminInactiveAccounts(days), [days, refreshKey]);
+  return (
+    <section class="stack" aria-labelledby="adm-inactive">
+      <h2 id="adm-inactive" class="lbl">{t.admin.inactiveTitle}</h2>
+      <p class="muted small">{t.admin.inactiveIntro}</p>
+      <label class="admin-days">
+        <span class="small">{t.admin.inactiveDays}</span>
+        <select value={String(days)} onChange={(e) => setDays(Number((e.target as HTMLSelectElement).value))}>
+          {[30, 90, 180, 365].map((n) => <option key={n} value={n}>{n} {t.admin.inactiveDaysUnit}</option>)}
+        </select>
+      </label>
+      {list.status === "error" && <p class="err">{t.errors.loadFailed}</p>}
+      {list.data && list.data.length === 0 && <p class="muted small">{t.admin.inactiveNone}</p>}
+      {list.data && list.data.length > 0 && (
+        <ul class="admin-list card">
+          {list.data.map((a) => (
+            <li key={a.id}>
+              <span>{a.displayName}</span>
+              <span class="muted small admin-email">{a.email} · {t.admin.lastActive(formatDate(a.lastActive))}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 // ---------- CSV export ----------
 
 function ExportSection({ people, config }: { people: AdminParticipant[]; config: ChallengeConfig }) {
@@ -393,6 +487,7 @@ function ConfigSection({ config }: { config: ChallengeConfig }) {
     [c.bothCount, config.claimCountsForBoth ? t.admin.yes : t.admin.no],
     [c.note, t.admin.chars(config.maxNoteLength)],
     [c.photo, t.admin.photo(config.photoMaxLongSide, Math.round(config.photoMaxBytes / 1048576), config.photosPerDayMax)],
+    [t.admin.retention, formatDate(`${config.retentionDate}T12:00:00Z`)],
   ];
   return (
     <section class="card stack" aria-labelledby="adm-config">

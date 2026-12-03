@@ -178,6 +178,15 @@ export const t = {
     limitReached: "Je hebt het maximale aantal verzoeken voor deze week gedaan.",
   },
 
+  archive: {
+    title: "Wat bewaard is",
+    body: (date: string) =>
+      `Op ${date} zijn alle check-ins, foto's, notities en common people verzoeken verwijderd. Alleen je eindstand en je label zijn bewaard.`,
+    weeks: (met: number, total: number) => `${met} van ${total} weken common people`,
+    feedClosed: "De feed is gesloten. Alle check-ins en foto's zijn verwijderd.",
+    weekClosed: "De challenge is afgelopen en de verzoeken zijn verwijderd.",
+  },
+
   feed: {
     title: "Feed",
     sub: "Alleen zichtbaar voor deelnemers.",
@@ -347,6 +356,25 @@ export const t = {
     hours: (n: number) => `${n} uur`,
     chars: (n: number) => `${n} tekens`,
     photo: (px: number, mb: number, perDay: number) => `${perDay} per dag, ${px} px, ${mb} MB`,
+    retention: "Opruimen op",
+    cleanupTitle: "Opruimen na de challenge",
+    cleanupIntro: (date: string) =>
+      `Op ${date} verwijdert de database vanzelf de check-ins, notities, foto-gegevens en verzoeken. De eindstand per deelnemer en de labels blijven. Deze datum is een voorstel en nog niet bevestigd.`,
+    cleanupPending: (date: string) => `Nog niet gebeurd. Gepland op ${date}.`,
+    cleanupDone: (date: string) => `Gedaan op ${date}.`,
+    orphans: (n: number) =>
+      n === 0 ? "Er staan geen losse foto-bestanden in de opslag." : `${n} foto-bestanden in de opslag horen nergens meer bij.`,
+    orphansWhy: "De database kan bestanden zelf niet weghalen. Dat doe je hier, na het opruimen of nadat je een foto uit de feed hebt verwijderd.",
+    orphansButton: (n: number) => `Bestanden weghalen (${n})`,
+    orphansConfirm: "Deze bestanden worden definitief verwijderd. Dat kan niet ongedaan worden.",
+    orphansYes: "Ja, definitief weghalen",
+    orphansDone: (n: number) => `${n} ${n === 1 ? "bestand" : "bestanden"} verwijderd.`,
+    inactiveTitle: "Accounts zonder activiteit",
+    inactiveIntro: "Er wordt niets vanzelf verwijderd. Wat er met oude accounts gebeurt, is nog een open besluit.",
+    inactiveDays: "Geen activiteit in de laatste",
+    inactiveDaysUnit: "dagen",
+    inactiveNone: "Geen accounts gevonden.",
+    lastActive: (date: string) => `laatst actief ${date}`,
   },
 
   privacyPage: {

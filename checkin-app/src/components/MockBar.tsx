@@ -9,6 +9,7 @@ const presets: [string, string][] = [
   ["2027-01-31T20:00:00Z", "31 jan 21:00 · laatste dag"],
   ["2027-02-01T09:00:00Z", "1 feb 10:00 · coulance dag 31"],
   ["2027-02-02T09:00:00Z", "2 feb 10:00 · afgelopen"],
+  ["2027-02-14T09:00:00Z", "14 feb 10:00 · na het opruimen"],
 ];
 
 export function MockBar({ backend }: { backend: MockBackend }) {

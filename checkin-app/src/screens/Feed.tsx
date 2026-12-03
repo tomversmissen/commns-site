@@ -13,6 +13,7 @@ export function Feed({ refreshKey }: { refreshKey: number }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [today, setToday] = useState("");
+  const [closed, setClosed] = useState(false);
   const [open, setOpen] = useState<{ photo: FeedPhoto; name: string } | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -23,7 +24,9 @@ export function Feed({ refreshKey }: { refreshKey: number }) {
       setItems(page.items);
       setNext(page.next);
       setProfile(me);
-      setToday(localNow(backend.now(), config.timezone).date);
+      const localToday = localNow(backend.now(), config.timezone).date;
+      setToday(localToday);
+      setClosed(localToday >= config.retentionDate);
       setStatus("ready");
     } catch {
       setStatus("error");
@@ -73,7 +76,7 @@ export function Feed({ refreshKey }: { refreshKey: number }) {
       </header>
 
       {status === "loading" && <FeedSkeleton />}
-      {status === "ready" && items.length === 0 && <p class="state-text">{t.feed.empty}</p>}
+      {status === "ready" && items.length === 0 && <p class="state-text">{closed ? t.archive.feedClosed : t.feed.empty}</p>}
 
       {days.map((d) => (
         <section key={d.day} class="feed-day" aria-label={dayTitle(d.day)}>

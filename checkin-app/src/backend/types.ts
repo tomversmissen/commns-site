@@ -16,6 +16,8 @@ export interface ChallengeConfig {
   photoMaxBytes: number;
   photoMaxLongSide: number; // px
   photosPerDayMax: number; // 1 (proposal)
+  /** From this date the feed is closed and the content is deleted (proposal: 2027-02-14). */
+  retentionDate: IsoDate;
 }
 
 export type DailyItems = Record<DailyRuleKey, boolean>;
@@ -76,6 +78,10 @@ export interface Progress {
   labelAwarded: boolean;
   /** Yesterday's date when it can still be filled in and is not complete yet. */
   yesterdayOpen: IsoDate | null;
+  /** After the retention date: only the saved end result remains (days and weeks are empty). */
+  archived?: boolean;
+  /** Only when archived: common people weeks met. */
+  weeksMet?: number;
 }
 
 export interface IncomingClaim {
@@ -250,4 +256,22 @@ export interface Backend {
   adminSetLabel(userId: string, award: boolean, note: string | null, force?: boolean): Promise<void>;
   /** Awards to the listed people who are finished_eligible and have no label yet. Returns how many. */
   adminAwardEligible(userIds: string[]): Promise<number>;
+  adminCleanupStatus(): Promise<AdminCleanup>;
+  /** Removes photo files that no photo row points to. Returns how many were removed. */
+  adminRemoveOrphanedFiles(paths: string[]): Promise<number>;
+  adminInactiveAccounts(days: number): Promise<InactiveAccount[]>;
+}
+
+export interface AdminCleanup {
+  deleteFrom: IsoDate;
+  /** When the content was deleted, null when not yet. */
+  deletedAt: string | null;
+  orphanedFiles: string[];
+}
+
+export interface InactiveAccount {
+  id: string;
+  displayName: string;
+  email: string | null;
+  lastActive: string;
 }

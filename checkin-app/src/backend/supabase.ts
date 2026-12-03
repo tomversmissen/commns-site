@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  AdminClaim, AdminParticipant, AuthState, Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
+  AdminCleanup, AdminClaim, AdminParticipant, AuthState, InactiveAccount, Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedItem, FeedPage, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
 } from "./types";
 import type { IsoDate } from "../lib/dates";
 
@@ -80,7 +80,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       if (config) return config;
       const { data, error } = await client
         .from("challenge_config")
-        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, max_note_length, common_people_weeks, claim_expiry_hours, max_claims_per_week, claim_counts_for_both, photo_max_bytes, photo_max_long_side_px, photos_per_day_max")
+        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, max_note_length, common_people_weeks, claim_expiry_hours, max_claims_per_week, claim_counts_for_both, photo_max_bytes, photo_max_long_side_px, photos_per_day_max, retention_delete_content_after")
         .single();
       fail(error);
       config = {
@@ -97,6 +97,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
         photoMaxBytes: data!.photo_max_bytes,
         photoMaxLongSide: data!.photo_max_long_side_px,
         photosPerDayMax: data!.photos_per_day_max,
+        retentionDate: data!.retention_delete_content_after,
       };
       return config;
     },
@@ -454,6 +455,29 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       const { data, error } = await client.rpc("admin_award_eligible", { p_user_ids: userIds });
       fail(error);
       return data as number;
+    },
+
+    async adminCleanupStatus() {
+      const { data, error } = await client.rpc("admin_cleanup_status");
+      fail(error);
+      return data as AdminCleanup;
+    },
+
+    async adminRemoveOrphanedFiles(paths: string[]) {
+      // The Storage API takes a limited number of paths per call. It skips files it may not delete.
+      let removed = 0;
+      for (let i = 0; i < paths.length; i += 100) {
+        const { data, error } = await client.storage.from(BUCKET).remove(paths.slice(i, i + 100));
+        fail(error);
+        removed += data?.length ?? 0;
+      }
+      return removed;
+    },
+
+    async adminInactiveAccounts(days: number) {
+      const { data, error } = await client.rpc("admin_inactive_accounts", { p_days: days });
+      fail(error);
+      return (data ?? []) as InactiveAccount[];
     },
   };
 }

@@ -8,7 +8,9 @@ import { addDays, dateRange, isDayOpen, localNow, type IsoDate } from "../lib/da
 import { computeProgress, effectiveClaimStatus } from "../lib/progress";
 import type { PreparedPhoto } from "../lib/photo";
 import type {
+  AdminCleanup,
   AdminClaim,
+  InactiveAccount,
   AdminParticipant,
   FeedPhoto,
   Backend,
@@ -43,6 +45,7 @@ export const mockConfig: ChallengeConfig = {
   photoMaxBytes: 5 * 1024 * 1024,
   photoMaxLongSide: 1600,
   photosPerDayMax: 1,
+  retentionDate: "2027-02-14",
 };
 
 export type Scenario = "on_track" | "label_lost";
@@ -106,6 +109,7 @@ interface Stored {
   /** Beheer: labels and decisions on the sample free text claims. */
   labels: Record<string, { awardedAt: string; note: string | null }>;
   adminDecisions: Record<string, { status: ClaimStatus; note: string | null; at: string }>;
+  orphansRemoved?: boolean;
 }
 
 function seedClaims(): StoredClaim[] {
@@ -179,6 +183,7 @@ export function createMockBackend() {
   const clock = () => new Date(state.clock);
   const now = () => localNow(clock(), mockConfig.timezone);
   const today = () => now().date;
+  const archived = () => today() >= mockConfig.retentionDate;
 
   function claimStatusAt(c: StoredClaim): ClaimStatus {
     const t = clock().getTime();
@@ -388,7 +393,10 @@ export function createMockBackend() {
 
     async getProgress() {
       await sleep(250);
-      return computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!state.labels[ME] });
+      const p = computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!state.labels[ME] });
+      if (!archived()) return p;
+      // Like the database after the retention job: only the end result remains.
+      return { ...p, days: [], weeks: [], yesterdayOpen: null, archived: true, weeksMet: p.weeks.filter((w) => w.state === "met").length };
     },
 
     async getCheckIn(day: IsoDate) {
@@ -533,6 +541,7 @@ export function createMockBackend() {
     async getFeed(cursor: string | null): Promise<FeedPage> {
       await sleep(300);
       const t = today();
+      if (archived()) return { items: [], next: null };
       const newest = cursor ?? (t > mockConfig.endDate ? mockConfig.endDate : t);
       if (newest < mockConfig.startDate) return { items: [], next: null };
       const days = dateRange(addDays(newest, -2), newest).filter((d) => d >= mockConfig.startDate).reverse();
@@ -690,6 +699,35 @@ export function createMockBackend() {
       }
       persist();
       return n;
+    },
+
+    async adminCleanupStatus(): Promise<AdminCleanup> {
+      await sleep(250);
+      const done = archived();
+      return {
+        deleteFrom: mockConfig.retentionDate,
+        deletedAt: done ? ams(mockConfig.retentionDate, "00:05") : null,
+        orphanedFiles: done && !state.orphansRemoved
+          ? people.flatMap((p) => [`${p.id}/2027-01-05/a.jpg`, `${p.id}/2027-01-05/a.thumb.jpg`])
+          : [],
+      };
+    },
+
+    async adminRemoveOrphanedFiles(paths: string[]) {
+      await sleep(600);
+      state.orphansRemoved = true;
+      persist();
+      return paths.length;
+    },
+
+    async adminInactiveAccounts(days: number): Promise<InactiveAccount[]> {
+      await sleep(250);
+      const limit = clock().getTime() - days * 86_400_000;
+      return [
+        { id: "u-joris", displayName: "Joris", email: "joris@voorbeeld.nl", lastActive: ams("2027-01-09", "21:00") },
+        { id: "u-yara", displayName: "Yara", email: "yara@voorbeeld.nl", lastActive: ams("2027-01-20", "20:30") },
+        { id: "u-sanne", displayName: "Sanne", email: "sanne@voorbeeld.nl", lastActive: ams("2027-02-01", "10:15") },
+      ].filter((a) => Date.parse(a.lastActive) < limit);
     },
 
     async signOut() {

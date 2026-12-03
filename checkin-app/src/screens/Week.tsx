@@ -48,6 +48,8 @@ export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged:
         </section>
       )}
 
+      {progress.archived && <p class="state-text">{t.archive.weekClosed}</p>}
+
       <section class="weeks" aria-label="Weken">
         {progress.weeks.map((w) => (
           <WeekCard
@@ -61,7 +63,7 @@ export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged:
             onCreated={reload}
           />
         ))}
-        <p class="muted small">{t.week.lastDays}</p>
+        {!progress.archived && <p class="muted small">{t.week.lastDays}</p>}
       </section>
     </div>
   );

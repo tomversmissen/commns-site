@@ -6,7 +6,7 @@ import { ProgressHero } from "../components/ProgressHero";
 import { DayStrip } from "../components/DayStrip";
 import { CheckInForm } from "../components/CheckInForm";
 import { ErrorState, TodaySkeleton } from "../components/States";
-import { dailyRuleOrder, rules, t, formatDay } from "../strings";
+import { dailyRuleOrder, rules, t, formatDate, formatDay } from "../strings";
 
 export function Today({ refreshKey }: { refreshKey: number }) {
   const backend = useBackend();
@@ -103,7 +103,15 @@ export function Today({ refreshKey }: { refreshKey: number }) {
         </section>
       )}
 
-      {p.status !== "not_started" && <DayStrip p={p} />}
+      {p.archived && (
+        <section class="card stack" aria-labelledby="archive-title">
+          <h2 id="archive-title" class="lbl">{t.archive.title}</h2>
+          <p class="small">{t.archive.weeks(p.weeksMet ?? 0, d.config.commonPeopleWeeks)}</p>
+          <p class="muted small">{t.archive.body(formatDate(`${d.config.retentionDate}T12:00:00Z`))}</p>
+        </section>
+      )}
+
+      {p.status !== "not_started" && !p.archived && <DayStrip p={p} />}
 
       <section class="counter-block" aria-label="Deelnemers">
         <p class="counter-line disp">{t.counter.line(d.counter.inRunning, d.counter.total)}</p>

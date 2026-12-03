@@ -1362,3 +1362,9 @@ main {
 .admin-export {
   justify-self: start;
 }
+.admin-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
