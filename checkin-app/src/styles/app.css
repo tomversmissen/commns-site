@@ -132,6 +132,10 @@ main {
   margin: var(--space-2) 0 0;
   text-wrap: balance;
 }
+/* Before the start the countdown is information, not the main event. */
+.hero-big-quiet {
+  font-size: clamp(30px, 8.5vw, 44px);
+}
 .hero-small {
   margin: 0;
   font: 600 var(--fs-lg) / 1.35 var(--font-display);
@@ -1111,8 +1115,50 @@ main {
 .auth .stack > .btn {
   width: 100%;
 }
+.auth > .link {
+  justify-self: start;
+}
 .auth p.small {
   margin: 0;
+}
+
+/* ---------- Photo in the check-in ---------- */
+
+.photo-field {
+  gap: var(--space-2);
+}
+.field-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.photo-slot {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.photo-slot img,
+.done-photo {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: var(--radius-photo);
+  background: var(--c-line);
+}
+.photo-add {
+  display: inline-grid;
+  place-items: center;
+  justify-self: start;
+  cursor: pointer;
+}
+.photo-add:focus-within {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.photo-add.is-busy {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* ---------- Mock bar (dev only) ---------- */

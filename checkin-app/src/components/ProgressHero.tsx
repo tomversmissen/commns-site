@@ -47,7 +47,7 @@ export function ProgressHero({ p }: { p: Progress }) {
   return (
     <section class="hero" aria-labelledby="hero-big">
       <p class="lbl">{kicker}</p>
-      <h1 id="hero-big" class="hero-big disp">
+      <h1 id="hero-big" class={`hero-big disp ${p.status === "not_started" && !p.labelAwarded ? "hero-big-quiet" : ""}`}>
         {big}
       </h1>
       <p class="hero-small">{small}</p>

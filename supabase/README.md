@@ -31,7 +31,7 @@ Maak het project aan in een **Europese regio** (kan later niet meer gewijzigd wo
 2. **Authentication → URL Configuration:** zet de Site URL op het adres van de app en voeg hetzelfde adres toe bij Redirect URLs. Lokaal: `http://localhost:5173/checkin/`. Live: `https://www.commns.nl/checkin/`.
 3. **Authentication → Emails:** de mail-templates kun je pas aanpassen met een eigen mailserver (SMTP). Zonder eigen SMTP bevat de inlogmail alleen een link en geen code, en verstuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project. Voor livegang is eigen SMTP dus nodig. Zet dan in de templates "Magic link or OTP" en "Confirm sign up" zowel `{{ .ConfirmationURL }}` als de code `{{ .Token }}`.
 
-Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Stap 1 en 2 zijn gedaan, stap 3 wacht op de keuze voor een mailserver.
+Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 05 staan erop, stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
 
 ## Een instelling wijzigen
 

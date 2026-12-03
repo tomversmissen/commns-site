@@ -6,7 +6,9 @@
 
 import { addDays, dateRange, isDayOpen, localNow, type IsoDate } from "../lib/dates";
 import { computeProgress, effectiveClaimStatus } from "../lib/progress";
+import type { PreparedPhoto } from "../lib/photo";
 import type {
+  FeedPhoto,
   Backend,
   ChallengeConfig,
   CheckIn,
@@ -36,6 +38,9 @@ export const mockConfig: ChallengeConfig = {
   claimExpiryHours: 48,
   maxClaimsPerWeek: 3,
   claimCountsForBoth: true,
+  photoMaxBytes: 5 * 1024 * 1024,
+  photoMaxLongSide: 1600,
+  photosPerDayMax: 1,
 };
 
 export type Scenario = "on_track" | "label_lost";
@@ -91,6 +96,11 @@ interface Stored {
   claims: StoredClaim[];
   blocked: string[];
   hiddenFeed: string[];
+  /** Photos added in this session. Only the thumbnail is kept (sessionStorage is small) and used for both sizes. */
+  uploads: { id: string; day: IsoDate; url: string; width: number; height: number }[];
+  /** Days whose generated sample photo was deleted. */
+  removedPhotoDays: IsoDate[];
+  photosWiped: boolean;
 }
 
 function seedClaims(): StoredClaim[] {
@@ -106,7 +116,7 @@ function seedClaims(): StoredClaim[] {
 
 function fresh(): Stored {
   // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
-  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [] };
+  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [], uploads: [], removedPhotoDays: [], photosWiped: false };
 }
 
 function load(): Stored {
@@ -228,6 +238,26 @@ export function createMockBackend() {
       })
       .filter((it) => !state.hiddenFeed.includes(it.checkInId));
   }
+
+  /** My photos for a day: what was uploaded, or a stable sample photo on about half of the days. */
+  function myPhotosOn(day: IsoDate): FeedPhoto[] {
+    const up = state.uploads.filter((u) => u.day === day).map((u) => ({ id: u.id, thumbUrl: u.url, fullUrl: u.url, width: u.width, height: u.height }));
+    if (up.length > 0) return up;
+    // Sample photos only on earlier days, so today's check-in starts without one.
+    if (day >= today() || state.photosWiped || state.removedPhotoDays.includes(day) || !checkIns().some((c) => c.day === day)) return [];
+    const h = hash("me" + day);
+    if (h % 2 !== 0) return [];
+    const src = fakePhoto(h, 1600, 1200);
+    return [{ id: `me:${day}`, thumbUrl: src, fullUrl: src, width: 1600, height: 1200 }];
+  }
+
+  const blobToDataUrl = (b: Blob) =>
+    new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.onerror = () => reject(new Error("photo_unreadable"));
+      r.readAsDataURL(b);
+    });
 
   const backend: Backend & { marker: string; controls: MockControls; isDeleted(): boolean; setControls(c: Partial<MockControls>): void; reset(): void; subscribe(l: () => void): () => void } = {
     kind: "mock",
@@ -414,6 +444,34 @@ export function createMockBackend() {
       persist();
     },
 
+    // ----- Photos -----
+
+    async getPhotoConsent() {
+      return state.photoConsent;
+    },
+
+    async getDayPhotos(day: IsoDate) {
+      await sleep(150);
+      return myPhotosOn(day);
+    },
+
+    async addPhoto(day: IsoDate, photo: PreparedPhoto) {
+      await sleep(700);
+      if (!state.photoConsent) throw new Error("photo_not_allowed");
+      if (!isDayOpen(day, now(), mockConfig.graceMinutes)) throw new Error("day_closed");
+      if (!checkIns().some((c) => c.day === day)) throw new Error("no_check_in");
+      if (myPhotosOn(day).length >= mockConfig.photosPerDayMax) throw new Error("photo_not_allowed");
+      state.uploads.push({ id: `up:${Date.now()}`, day, url: await blobToDataUrl(photo.thumb), width: photo.width, height: photo.height });
+      persist();
+    },
+
+    async deletePhoto(photoId: string) {
+      await sleep(250);
+      if (photoId.startsWith("me:")) state.removedPhotoDays.push(photoId.slice(3));
+      state.uploads = state.uploads.filter((u) => u.id !== photoId);
+      persist();
+    },
+
     // ----- Feed -----
 
     async getFeed(cursor: string | null): Promise<FeedPage> {
@@ -427,11 +485,9 @@ export function createMockBackend() {
       for (const day of days) {
         const own = mine.find((c) => c.day === day);
         if (own) {
-          const h = hash("me" + day);
-          const src = fakePhoto(h, 1600, 1200);
           items.push({
             checkInId: `${ME}:${day}`, userId: ME, displayName: state.displayName, day, items: own.items, note: own.note, isOwn: true,
-            photos: state.photoConsent && h % 2 === 0 ? [{ id: `me:${day}`, thumbUrl: src, fullUrl: src, width: 1600, height: 1200 }] : [],
+            photos: myPhotosOn(day),
           });
         }
         const others = othersOn(day);
@@ -464,7 +520,7 @@ export function createMockBackend() {
         joinedOn: "2026-12-28",
         consents,
         checkIns: checkIns().length,
-        photos: state.photoConsent ? checkIns().filter((c) => hash("me" + c.day) % 2 === 0).length : 0,
+        photos: checkIns().reduce((n, c) => n + myPhotosOn(c.day).length, 0),
         claims: visibleClaims().filter((c) => c.claimantId === ME).length,
       };
     },
@@ -485,7 +541,8 @@ export function createMockBackend() {
 
     async deleteMyPhotos() {
       await sleep(400);
-      state.photoConsent = false; // in mock mode photos only exist while consent is on
+      state.photosWiped = true;
+      state.uploads = [];
       persist();
     },
 

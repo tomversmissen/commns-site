@@ -28,7 +28,7 @@ async function tsProgress(uid: Uid, now: string) {
 
 beforeAll(async () => {
   db = await TestDb.create();
-  config = { name: "common habits", startDate: "2027-01-01", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, maxNoteLength: 140, commonPeopleWeeks: 4, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true };
+  config = { name: "common habits", startDate: "2027-01-01", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, maxNoteLength: 140, commonPeopleWeeks: 4, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, photoMaxBytes: 5242880, photoMaxLongSide: 1600, photosPerDayMax: 1 };
   await db.setClock(ams("2026-12-28", "10:00"));
   for (const name of ["perfect", "partial", "lazy", "friend"]) people[name] = await db.participant(name);
 

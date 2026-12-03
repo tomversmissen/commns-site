@@ -14,6 +14,8 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(backend.linkError ? t.login.linkFailed : null);
   const [info, setInfo] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
+  // The mail has a link; a code only appears once the mail template includes it (needs own SMTP).
+  const [showCode, setShowCode] = useState(false);
   const codeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -23,8 +25,8 @@ export function Login({ onDone }: { onDone: () => void }) {
   }, [wait]);
 
   useEffect(() => {
-    if (sentTo) codeRef.current?.focus();
-  }, [sentTo]);
+    if (showCode) codeRef.current?.focus();
+  }, [showCode]);
 
   async function send(e?: Event) {
     e?.preventDefault();
@@ -97,28 +99,36 @@ export function Login({ onDone }: { onDone: () => void }) {
         <h1 class="disp page-title">{t.login.checkTitle}</h1>
         <p class="page-sub">{t.login.checkBody(sentTo)}</p>
       </header>
-      <form class="card stack" onSubmit={verify} noValidate>
-        <div class="field">
-          <label for="login-code">{t.login.codeLabel}</label>
-          <input
-            ref={codeRef}
-            id="login-code"
-            class="code-input"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={10}
-            value={code}
-            onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ""))}
-          />
-        </div>
-        <button type="submit" class="btn" disabled={busy || code.length < 6}>
-          {busy ? t.login.verifying : t.login.verify}
+      <p class="muted small">{t.login.sameBrowser}</p>
+      {!showCode ? (
+        <button type="button" class="link" onClick={() => setShowCode(true)}>
+          {t.login.haveCode}
         </button>
-        <p class="err" role="alert">{error}</p>
-        {info && <p class="ok small" role="status">{info}</p>}
-      </form>
+      ) : (
+        <form class="card stack" onSubmit={verify} noValidate>
+          <div class="field">
+            <label for="login-code">{t.login.codeLabel}</label>
+            <input
+              ref={codeRef}
+              id="login-code"
+              class="code-input"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={10}
+              value={code}
+              onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ""))}
+            />
+          </div>
+          <button type="submit" class="btn" disabled={busy || code.length < 6}>
+            {busy ? t.login.verifying : t.login.verify}
+          </button>
+          <p class="err" role="alert">{error}</p>
+        </form>
+      )}
+      {!showCode && error && <p class="err" role="alert">{error}</p>}
+      {info && <p class="ok small" role="status">{info}</p>}
       <p class="muted small">{t.login.spam}</p>
       <div class="actions-row">
         <button type="button" class="link" onClick={() => send()} disabled={busy || wait > 0}>
@@ -130,6 +140,7 @@ export function Login({ onDone }: { onDone: () => void }) {
           onClick={() => {
             setSentTo(null);
             setCode("");
+            setShowCode(false);
             setError(null);
             setInfo(null);
           }}

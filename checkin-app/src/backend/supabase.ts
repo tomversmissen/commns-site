@@ -56,6 +56,15 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
     fail(error);
   }
 
+  async function signedUrls(paths: string[]): Promise<Map<string, string>> {
+    const urls = new Map<string, string>();
+    if (paths.length === 0) return urls;
+    const { data, error } = await client.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+    fail(error);
+    for (const s of data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+    return urls;
+  }
+
   async function ownPhotoPaths(uid: string): Promise<string[]> {
     const { data, error } = await client.from("photos").select("storage_path, thumb_path").eq("user_id", uid);
     fail(error);
@@ -71,7 +80,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       if (config) return config;
       const { data, error } = await client
         .from("challenge_config")
-        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, max_note_length, common_people_weeks, claim_expiry_hours, max_claims_per_week, claim_counts_for_both")
+        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, max_note_length, common_people_weeks, claim_expiry_hours, max_claims_per_week, claim_counts_for_both, photo_max_bytes, photo_max_long_side_px, photos_per_day_max")
         .single();
       fail(error);
       config = {
@@ -85,6 +94,9 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
         claimExpiryHours: data!.claim_expiry_hours,
         maxClaimsPerWeek: data!.max_claims_per_week,
         claimCountsForBoth: data!.claim_counts_for_both,
+        photoMaxBytes: data!.photo_max_bytes,
+        photoMaxLongSide: data!.photo_max_long_side_px,
+        photosPerDayMax: data!.photos_per_day_max,
       };
       return config;
     },
@@ -189,6 +201,74 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       return data as ParticipantCounter;
     },
 
+    // ---------- Photos ----------
+
+    async getPhotoConsent() {
+      const uid = await myId();
+      const { data, error } = await client.from("consents").select("id").eq("user_id", uid).eq("kind", "photos").is("withdrawn_at", null).limit(1);
+      fail(error);
+      return (data ?? []).length > 0;
+    },
+
+    async getDayPhotos(day) {
+      const uid = await myId();
+      const { data, error } = await client
+        .from("photos")
+        .select("id, storage_path, thumb_path, width, height, check_ins!inner(day)")
+        .eq("user_id", uid)
+        .eq("check_ins.day", day)
+        .order("created_at");
+      fail(error);
+      const rows = (data ?? []) as unknown as { id: string; storage_path: string; thumb_path: string; width: number; height: number }[];
+      const urls = await signedUrls(rows.flatMap((r) => [r.thumb_path, r.storage_path]));
+      return rows
+        .filter((r) => urls.has(r.thumb_path) && urls.has(r.storage_path))
+        .map((r) => ({ id: r.id, thumbUrl: urls.get(r.thumb_path)!, fullUrl: urls.get(r.storage_path)!, width: r.width, height: r.height }));
+    },
+
+    async addPhoto(day, photo) {
+      const uid = await myId();
+      const { data: ci, error } = await client.from("check_ins").select("id").eq("user_id", uid).eq("day", day).maybeSingle();
+      fail(error);
+      if (!ci) throw new Error("no_check_in");
+      const id = crypto.randomUUID();
+      const full = `${uid}/${day}/${id}.jpg`;
+      const thumb = `${uid}/${day}/${id}.thumb.jpg`;
+      const bucket = client.storage.from(BUCKET);
+      const up1 = await bucket.upload(full, photo.full, { contentType: "image/jpeg", upsert: false });
+      fail(up1.error);
+      const up2 = await bucket.upload(thumb, photo.thumb, { contentType: "image/jpeg", upsert: false });
+      if (up2.error) {
+        await bucket.remove([full]);
+        fail(up2.error);
+      }
+      const { error: rowError } = await client.from("photos").insert({
+        user_id: uid,
+        check_in_id: ci.id,
+        storage_path: full,
+        thumb_path: thumb,
+        content_type: "image/jpeg",
+        bytes: photo.full.size,
+        width: photo.width,
+        height: photo.height,
+      });
+      if (rowError) {
+        // Refused by the rules (day closed, limit reached, no consent): do not leave the files behind.
+        await bucket.remove([full, thumb]);
+        throw new Error(/row-level security/i.test(rowError.message) ? "photo_not_allowed" : rowError.message);
+      }
+    },
+
+    async deletePhoto(photoId) {
+      const { data, error } = await client.from("photos").select("storage_path, thumb_path, user_id").eq("id", photoId).maybeSingle();
+      fail(error);
+      if (!data) return;
+      const uid = await myId();
+      if (data.user_id === uid) await removeFiles([data.storage_path, data.thumb_path]);
+      const { error: delError } = await client.from("photos").delete().eq("id", photoId);
+      fail(delError);
+    },
+
     // ---------- Week ----------
 
     async getMyClaims(): Promise<ClaimView[]> {
@@ -269,12 +349,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
 
       // Short lived signed URLs: the bucket is private.
       const paths = page.flatMap((r) => r.photos.flatMap((p) => [p.thumb_path, p.storage_path]));
-      const urls = new Map<string, string>();
-      if (paths.length > 0) {
-        const { data: signed, error: signError } = await client.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
-        fail(signError);
-        for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
-      }
+      const urls = await signedUrls(paths);
 
       const items: FeedItem[] = page.map((r) => {
         const profile = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;

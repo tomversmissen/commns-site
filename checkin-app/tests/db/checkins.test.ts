@@ -158,6 +158,8 @@ describe("row level security", () => {
 });
 
 describe("photos and storage", () => {
+  // A photo can only be added while its day is open.
+  beforeAll(() => db.setClock(ams("2027-01-05", "20:00")));
   const path = (uid: string, f = "a") => `${uid}/2027-01-05/${f}.jpg`;
 
   it("upload only into your own folder, and only with photo consent", async () => {

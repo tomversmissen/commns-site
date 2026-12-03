@@ -1,5 +1,6 @@
 import type { DailyRuleKey } from "../strings";
 import type { IsoDate, LocalNow } from "../lib/dates";
+import type { PreparedPhoto } from "../lib/photo";
 
 export interface ChallengeConfig {
   name: string;
@@ -12,6 +13,9 @@ export interface ChallengeConfig {
   claimExpiryHours: number; // 48 (proposal, not confirmed)
   maxClaimsPerWeek: number; // 3 (proposal)
   claimCountsForBoth: boolean; // OPEN, default true
+  photoMaxBytes: number;
+  photoMaxLongSide: number; // px
+  photosPerDayMax: number; // 1 (proposal)
 }
 
 export type DailyItems = Record<DailyRuleKey, boolean>;
@@ -182,6 +186,13 @@ export interface Backend {
   submitCheckIn(day: IsoDate, items: DailyItems, note: string | null): Promise<CheckIn>;
   getIncomingClaims(): Promise<IncomingClaim[]>;
   getCounter(): Promise<ParticipantCounter>;
+
+  // Photos with a check-in
+  getPhotoConsent(): Promise<boolean>;
+  getDayPhotos(day: IsoDate): Promise<FeedPhoto[]>;
+  /** The check-in for the day must exist and the day must still be open. */
+  addPhoto(day: IsoDate, photo: PreparedPhoto): Promise<void>;
+  deletePhoto(photoId: string): Promise<void>;
 
   // Week (common people)
   getMyClaims(): Promise<ClaimView[]>;

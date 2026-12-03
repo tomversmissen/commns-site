@@ -114,6 +114,16 @@ export const t = {
     closed: "Deze dag is gesloten.",
     error: "Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw.",
     noteTooLong: (max: number) => `Maximaal ${max} tekens.`,
+    photoLabel: "Foto",
+    photoAdd: "Foto toevoegen",
+    photoPreparing: "Foto verkleinen…",
+    photoRemovePending: "Weghalen",
+    photoDelete: "Foto verwijderen",
+    photoDeleteConfirm: "Echt verwijderen",
+    photoPrivacy: "Locatie en andere gegevens worden uit de foto gehaald. Alleen deelnemers zien hem.",
+    photoOff: "Foto's staan uit. Je kunt ze aanzetten bij Ik.",
+    photoSavedWithoutPhoto: "Je check-in is opgeslagen, maar de foto niet.",
+    photoAlt: "Je foto bij deze check-in",
   },
 
   counter: {
@@ -219,12 +229,14 @@ export const t = {
 
   login: {
     title: "Inloggen",
-    intro: "Log in met je e-mailadres. Je krijgt een mail met een link en een code. Een wachtwoord is niet nodig.",
+    intro: "Log in met je e-mailadres. Je krijgt een mail met een inloglink. Een wachtwoord is niet nodig.",
     emailLabel: "E-mailadres",
     send: "Stuur inloglink",
     sending: "Versturen…",
     checkTitle: "Check je mail",
-    checkBody: (email: string) => `We stuurden een mail naar ${email}. Open de link op dit apparaat, of vul de code uit de mail hieronder in.`,
+    checkBody: (email: string) => `We stuurden een mail naar ${email}. Tik op de link in die mail om in te loggen.`,
+    sameBrowser: "Open de link in dezelfde browser als deze pagina.",
+    haveCode: "Staat er een code in de mail?",
     codeLabel: "Code uit de mail",
     verify: "Inloggen",
     verifying: "Even kijken…",
@@ -233,7 +245,7 @@ export const t = {
     resent: "Nieuwe mail verstuurd.",
     otherEmail: "Ander e-mailadres",
     spam: "Geen mail gezien? Kijk ook in je spam.",
-    linkFailed: "De inloglink werkte niet. Misschien is hij verlopen of geopend in een andere browser. Vraag een nieuwe aan en gebruik de code als de link niet werkt.",
+    linkFailed: "De inloglink werkte niet. Misschien is hij verlopen of geopend in een andere browser. Vraag hieronder een nieuwe aan en open die in deze browser.",
   },
 
   welcome: {
@@ -282,6 +294,10 @@ const errorCodes: Record<string, string> = {
   invalid_name: "Kies een naam van 1 tot 40 tekens.",
   note_too_long: "Je tekst is te lang.",
   invalid_email: "Dit e-mailadres klopt niet.",
+  photo_unreadable: "Deze foto kan niet worden geopend. Probeer een andere foto.",
+  photo_too_large: "Deze foto is te groot.",
+  photo_not_allowed: "Deze foto kan niet worden toegevoegd. Misschien is de dag al gesloten of staat er al een foto.",
+  no_check_in: "Check eerst in, dan kun je een foto toevoegen.",
   invalid_code: "Deze code klopt niet of is verlopen.",
   rate_limited: "Er zijn net te veel mails verstuurd. Probeer het over een paar minuten opnieuw.",
   registration_closed: "Aanmelden is gesloten.",
