@@ -274,27 +274,27 @@ textarea:focus{outline:none;border-color:var(--black);background:var(--white)}
 
           <fieldset class="step" data-step="0">
             <h3 class="disp">Join de community</h3>
-            <p class="sub">Drie korte vragen, daarna krijg je direct de link naar onze WhatsApp-community.</p>
-            <div class="field"><label for="name">Voornaam</label><input id="name" name="name" type="text" autocomplete="given-name"></div>
-            <div class="field"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email"></div>
-            <div class="field"><label for="city">Woonplaats</label><input id="city" name="city" type="text" autocomplete="address-level2"></div>
-            <div class="field"><span class="q" id="q-age">Leeftijd</span><div class="chips" data-name="age" data-type="radio" aria-labelledby="q-age"></div></div>
-          </fieldset>
-
-          <fieldset class="step" data-step="1" hidden>
-            <h3 class="disp">Waar sta je nu?</h3>
-            <p class="sub">Zodat we iets bouwen dat echt bij je past. Er is geen goed of fout.</p>
+            <p class="sub">Drie korte stappen, daarna krijg je direct de link naar onze WhatsApp-community. Er is geen goed of fout.</p>
             <div class="field"><span class="q" id="q-sit">Wat past het best bij jouw situatie?</span><div class="chips col" data-name="situation" data-type="radio" aria-labelledby="q-sit"></div></div>
             <div class="field"><span class="q" id="q-pain">Waar loop je tegenaan? <span class="opt">(kies wat past)</span></span><div class="chips col" data-name="challenges" data-type="checkbox" aria-labelledby="q-pain"></div></div>
           </fieldset>
 
-          <fieldset class="step" data-step="2" hidden>
+          <fieldset class="step" data-step="1" hidden>
             <h3 class="disp">Wat zou helpen?</h3>
-            <p class="sub">Laatste stap.</p>
+            <p class="sub">Zodat we iets bouwen dat echt bij je past.</p>
             <div class="field"><span class="q" id="q-help">Waar heb je het meest aan? <span class="opt">(kies wat past)</span></span><div class="chips col" data-name="helps" data-type="checkbox" aria-labelledby="q-help"></div></div>
             <div class="field"><span class="q" id="q-train">Hoe train je?</span><div class="chips" data-name="training" data-type="checkbox" aria-labelledby="q-train"></div></div>
             <div class="field"><span class="q" id="q-freq">Hoe vaak per week?</span><div class="chips" data-name="frequency" data-type="radio" aria-labelledby="q-freq"></div></div>
             <div class="field"><label for="open">Wat zou commns voor jou de moeite waard maken?</label><textarea id="open" name="open" rows="3"></textarea></div>
+          </fieldset>
+
+          <fieldset class="step" data-step="2" hidden>
+            <h3 class="disp">Bijna erbij</h3>
+            <p class="sub">Laatste stap. Laat je gegevens achter, dan krijg je direct de link naar de WhatsApp-community.</p>
+            <div class="field"><label for="name">Voornaam</label><input id="name" name="name" type="text" autocomplete="given-name"></div>
+            <div class="field"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email"></div>
+            <div class="field"><label for="city">Woonplaats</label><input id="city" name="city" type="text" autocomplete="address-level2"></div>
+            <div class="field"><span class="q" id="q-age">Leeftijd</span><div class="chips" data-name="age" data-type="radio" aria-labelledby="q-age"></div></div>
             <label class="consent"><input type="checkbox" id="consent" checked> <span>Ja, mail me als eerste over events, meetups en product drops van commns. Afmelden kan altijd.</span></label>
           </fieldset>
 
@@ -509,21 +509,21 @@ textarea:focus{outline:none;border-color:var(--black);background:var(--white)}
 
   const check = i => {
     if (i === 0) {
-      if (!form.name.value.trim()) return ["Vul je voornaam in.", form.name];
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim())) return ["Dat e-mailadres klopt niet helemaal.", form.email];
-      if (!form.city.value.trim()) return ["Vul je woonplaats in.", form.city];
-      if (!picked("age").length) return ["Kies je leeftijd."];
-    }
-    if (i === 1) {
       if (!picked("situation").length) return ["Kies wat het best bij je situatie past."];
       if (otherMissing("situation")) return ["Vul in wat je bedoelt bij “Iets anders”.", document.getElementById("situation-other")];
       if (!picked("challenges").length) return ["Kies minstens één ding waar je tegenaan loopt."];
       if (otherMissing("challenges")) return ["Vul in wat je bedoelt bij “Iets anders”.", document.getElementById("challenges-other")];
     }
-    if (i === 2) {
+    if (i === 1) {
       if (!picked("helps").length) return ["Kies minstens één ding dat je zou helpen."];
       if (otherMissing("helps")) return ["Vul in wat je bedoelt bij “Iets anders”.", document.getElementById("helps-other")];
       if (!form.open.value.trim()) return ["Vertel ons kort wat commns voor jou de moeite waard zou maken.", form.open];
+    }
+    if (i === 2) {
+      if (!form.name.value.trim()) return ["Vul je voornaam in.", form.name];
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.value.trim())) return ["Dat e-mailadres klopt niet helemaal.", form.email];
+      if (!form.city.value.trim()) return ["Vul je woonplaats in.", form.city];
+      if (!picked("age").length) return ["Kies je leeftijd."];
       if (!document.getElementById("consent").checked) return ["Vink het vakje aan, dan houden we je op de hoogte."];
     }
     return null;
