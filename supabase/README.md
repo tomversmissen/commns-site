@@ -13,6 +13,7 @@ Alles wat de check-in moet kunnen vertrouwen zit hier: tabellen, regels voor tij
 | `migrations/…05_photo_rules.sql` | Foto's alleen bij een eigen, nog open dag, binnen de grootte- en aantal-grenzen |
 | `migrations/…06_admin.sql` | Beheer: deelnemers, verzoeken beoordelen, label geven of intrekken. Elke functie controleert zelf of je beheerder bent |
 | `migrations/…07_retention.sql` | Bewaartermijn: eindstand bewaren, inhoud verwijderen, feed dicht, het uurlijkse opruimjob en de lijst met inactieve accounts |
+| `migrations/…08_start_2_januari.sql` | Start op zaterdag 2 januari: 30 dagen, common people-weken 2–8, 9–15, 16–22 en 23–29 januari |
 | `tests/supabase-stub.sql` | Alleen voor de tests. Nooit op een Supabase-project draaien |
 
 ## Testen zonder Supabase-project
@@ -24,7 +25,7 @@ cd checkin-app
 npm test
 ```
 
-Ze controleren onder andere: gisteren invullen tot 12:00 Amsterdamse tijd, dag 31 tot 1 februari 12:00, dat niemand de tijd of `is_admin` kan vervalsen, dat deelnemers zonder toestemming niets zien, de common people-regels (alleen B bevestigt, 48 uur, geen dubbele paren, blokkeren), de foto-opslag, en dat de database en de app precies dezelfde voortgang berekenen.
+Ze controleren onder andere: gisteren invullen tot 12:00 Amsterdamse tijd, de laatste dag (31 januari) tot 1 februari 12:00, dat niemand de tijd of `is_admin` kan vervalsen, dat deelnemers zonder toestemming niets zien, de common people-regels (alleen B bevestigt, 48 uur, geen dubbele paren, blokkeren), de foto-opslag, en dat de database en de app precies dezelfde voortgang berekenen.
 
 ## Toepassen op een Supabase-project
 
@@ -34,7 +35,7 @@ Maak het project aan in een **Europese regio** (kan later niet meer gewijzigd wo
 2. **Authentication → URL Configuration:** zet de Site URL op het adres van de app en voeg hetzelfde adres toe bij Redirect URLs. Lokaal: `http://localhost:5173/checkin/`. Live: `https://www.commns.nl/checkin/`.
 3. **Authentication → Emails:** de mail-templates kun je pas aanpassen met een eigen mailserver (SMTP). Zonder eigen SMTP bevat de inlogmail alleen een link en geen code, en verstuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project. Voor livegang is eigen SMTP dus nodig. Zet dan in de templates "Magic link or OTP" en "Confirm sign up" zowel `{{ .ConfirmationURL }}` als de code `{{ .Token }}`.
 
-Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 07 staan erop (inclusief het opruimjob), stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
+Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 07 staan erop (inclusief het opruimjob); 08 (start 2 januari) moet er nog op, stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
 
 ## Een instelling wijzigen
 

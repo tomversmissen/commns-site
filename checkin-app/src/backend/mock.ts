@@ -33,7 +33,7 @@ import type {
 
 export const mockConfig: ChallengeConfig = {
   name: "common habits",
-  startDate: "2027-01-01",
+  startDate: "2027-01-02",
   endDate: "2027-01-31",
   timezone: "Europe/Amsterdam",
   graceMinutes: 12 * 60,

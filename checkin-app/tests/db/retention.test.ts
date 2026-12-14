@@ -18,13 +18,13 @@ beforeAll(async () => {
   friend = await db.participant("Friend");
   lost = await db.participant("Lost");
 
-  for (let d = "2027-01-01"; d <= "2027-01-31"; d = addDays(d, 1)) {
+  for (let d = "2027-01-02"; d <= "2027-01-31"; d = addDays(d, 1)) {
     await db.setClock(ams(d, "21:00"));
     await db.submit(perfect, d, {}, d === "2027-01-05" ? "Mooie ochtend" : undefined);
     await db.submit(friend, d);
     if (d !== "2027-01-10") await db.submit(lost, d);
-    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-01")) / 604_800_000) + 1;
-    if (week <= 4 && d === addDays("2027-01-01", (week - 1) * 7 + 1)) {
+    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-02")) / 604_800_000) + 1;
+    if (week <= 4 && d === addDays("2027-01-02", (week - 1) * 7 + 1)) {
       const other = [friend, lost, admin][week - 1] ?? null;
       const [{ create_claim }] = await db.as<{ create_claim: string }>(perfect, "select public.create_claim($1, $2, $3)", [week, other, other ? null : "Lotte"]);
       if (other) await db.as(other, "select public.respond_to_claim($1, 'confirm')", [create_claim]);
@@ -47,13 +47,13 @@ describe("before the retention date", () => {
   it("the job does nothing", async () => {
     await db.setClock(ams("2027-02-13", "23:59"));
     expect(await run()).toMatchObject({ ran: false, deleteFrom: "2027-02-14" });
-    expect(await count("public.check_ins")).toBe(92);
+    expect(await count("public.check_ins")).toBe(89);
     expect(await count("public.photos")).toBe(1);
     expect(await count("public.challenge_results")).toBe(0);
   });
 
   it("the feed is still open", async () => {
-    expect(await db.as(friend, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(31);
+    expect(await db.as(friend, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(30);
     expect(await db.as(friend, "select 1 from public.photos where user_id = $1", [perfect])).toHaveLength(1);
   });
 
@@ -68,19 +68,19 @@ describe("on the retention date", () => {
     await db.setClock(ams("2027-02-14", "00:01"));
     expect(await db.as(friend, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(0);
     expect(await db.as(friend, "select 1 from public.photos where user_id = $1", [perfect])).toHaveLength(0);
-    expect(await db.as(perfect, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(31);
+    expect(await db.as(perfect, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(30);
   });
 
   it("saves the end results and deletes the content", async () => {
     await db.setClock(ams("2027-02-14", "00:05"));
-    expect(await run()).toMatchObject({ ran: true, resultsSaved: 4, checkInsDeleted: 92, photosDeleted: 1, claimsDeleted: 5 });
+    expect(await run()).toMatchObject({ ran: true, resultsSaved: 4, checkInsDeleted: 89, photosDeleted: 1, claimsDeleted: 5 });
     for (const t of ["public.check_ins", "public.check_in_items", "public.photos", "public.meeting_claims", "public.blocked_claimants"]) {
       expect(await count(t)).toBe(0);
     }
     const results = await db.admin<{ user_id: string; complete_days: number; met_weeks: number; status: string }>(
       "select user_id, complete_days, met_weeks, status from public.challenge_results");
-    expect(results.find((r) => r.user_id === perfect)).toMatchObject({ complete_days: 31, met_weeks: 4, status: "finished_eligible" });
-    expect(results.find((r) => r.user_id === lost)).toMatchObject({ complete_days: 30, status: "label_lost" });
+    expect(results.find((r) => r.user_id === perfect)).toMatchObject({ complete_days: 30, met_weeks: 4, status: "finished_eligible" });
+    expect(results.find((r) => r.user_id === lost)).toMatchObject({ complete_days: 29, status: "label_lost" });
   });
 
   it("keeps accounts, consents and labels", async () => {
@@ -91,18 +91,18 @@ describe("on the retention date", () => {
 
   it("progress shows the saved end result", async () => {
     const p = await db.progress(perfect);
-    expect(p).toMatchObject({ archived: true, completeDays: 31, weeksMet: 4, status: "finished_eligible", labelAwarded: true, days: [], weeks: [] });
+    expect(p).toMatchObject({ archived: true, completeDays: 30, weeksMet: 4, status: "finished_eligible", labelAwarded: true, days: [], weeks: [] });
     expect((await db.progress(lost)).status).toBe("label_lost");
     // Admin table keeps working.
     const [{ admin_participants }] = await db.as<{ admin_participants: { id: string; progress: { completeDays: number } }[] }>(admin, "select public.admin_participants()");
-    expect(admin_participants.find((r) => r.id === friend)!.progress.completeDays).toBe(31);
+    expect(admin_participants.find((r) => r.id === friend)!.progress.completeDays).toBe(30);
   });
 
   it("running again changes nothing", async () => {
     await db.setClock(ams("2027-02-20", "10:05"));
     expect(await run()).toMatchObject({ ran: true, resultsSaved: 0, checkInsDeleted: 0 });
     const [r] = await db.admin<{ complete_days: number }>("select complete_days from public.challenge_results where user_id = $1", [perfect]);
-    expect(r.complete_days).toBe(31);
+    expect(r.complete_days).toBe(30);
   });
 
   it("each participant sees only their own result", async () => {

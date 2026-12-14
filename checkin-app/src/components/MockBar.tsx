@@ -3,11 +3,11 @@ import type { MockAccount, MockBackend, Scenario } from "../backend/mock";
 
 const presets: [string, string][] = [
   ["2026-12-02T10:00:00Z", "2 dec · voor de start"],
-  ["2027-01-01T07:00:00Z", "1 jan 08:00 · dag 1"],
+  ["2027-01-02T07:00:00Z", "2 jan 08:00 · dag 1"],
   ["2027-01-12T08:30:00Z", "12 jan 09:30 · gisteren nog open"],
   ["2027-01-12T12:30:00Z", "12 jan 13:30 · gisteren dicht"],
   ["2027-01-31T20:00:00Z", "31 jan 21:00 · laatste dag"],
-  ["2027-02-01T09:00:00Z", "1 feb 10:00 · coulance dag 31"],
+  ["2027-02-01T09:00:00Z", "1 feb 10:00 · coulance laatste dag"],
   ["2027-02-02T09:00:00Z", "2 feb 10:00 · afgelopen"],
   ["2027-02-14T09:00:00Z", "14 feb 10:00 · na het opruimen"],
 ];

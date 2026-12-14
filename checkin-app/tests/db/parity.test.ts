@@ -28,19 +28,19 @@ async function tsProgress(uid: Uid, now: string) {
 
 beforeAll(async () => {
   db = await TestDb.create();
-  config = { name: "common habits", startDate: "2027-01-01", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, maxNoteLength: 140, commonPeopleWeeks: 4, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, photoMaxBytes: 5242880, photoMaxLongSide: 1600, photosPerDayMax: 1, retentionDate: "2027-02-14" };
+  config = { name: "common habits", startDate: "2027-01-02", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, maxNoteLength: 140, commonPeopleWeeks: 4, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, photoMaxBytes: 5242880, photoMaxLongSide: 1600, photosPerDayMax: 1, retentionDate: "2027-02-14" };
   await db.setClock(ams("2026-12-28", "10:00"));
   for (const name of ["perfect", "partial", "lazy", "friend"]) people[name] = await db.participant(name);
 
   // Play the whole month: every evening the participants check in.
-  for (let d = "2027-01-01"; d <= "2027-01-31"; d = addDays(d, 1)) {
+  for (let d = "2027-01-02"; d <= "2027-01-31"; d = addDays(d, 1)) {
     await db.setClock(ams(d, "21:00"));
     await db.submit(people.perfect, d);
     await db.submit(people.friend, d);
     await db.submit(people.partial, d, { foods: d !== "2027-01-14" });
     if (d < "2027-01-20") await db.submit(people.lazy, d);
-    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-01")) / 604_800_000) + 1;
-    if (week <= 4 && d === addDays("2027-01-01", (week - 1) * 7 + 2)) {
+    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-02")) / 604_800_000) + 1;
+    if (week <= 4 && d === addDays("2027-01-02", (week - 1) * 7 + 2)) {
       const [{ create_claim }] = await db.as<{ create_claim: string }>(people.perfect, "select public.create_claim($1, $2, $3)", [week, week === 1 ? people.friend : week === 2 ? people.partial : week === 3 ? people.lazy : null, week === 4 ? "Lotte" : null]);
       if (week === 4) await db.admin("update public.meeting_claims set status = 'admin_approved' where id = $1", [create_claim]);
       else await db.as(week === 1 ? people.friend : week === 2 ? people.partial : people.lazy, "select public.respond_to_claim($1, 'confirm')", [create_claim]);
@@ -49,7 +49,7 @@ beforeAll(async () => {
 }, 60_000);
 
 const moments = [
-  ams("2026-12-30", "12:00"), ams("2027-01-01", "07:00"), ams("2027-01-08", "11:00"), ams("2027-01-08", "13:00"),
+  ams("2026-12-30", "12:00"), ams("2027-01-02", "07:00"), ams("2027-01-08", "11:00"), ams("2027-01-08", "13:00"),
   ams("2027-01-15", "11:59"), ams("2027-01-15", "12:00"), ams("2027-01-22", "09:00"), ams("2027-01-31", "23:59"),
   ams("2027-02-01", "00:00"), ams("2027-02-01", "11:59"), ams("2027-02-01", "12:00"), ams("2027-02-03", "12:00"),
 ];
@@ -70,7 +70,7 @@ describe("SQL progress equals app progress", () => {
     expect((await db.progress(people.perfect)).status).toBe("finished_eligible");
     expect((await db.progress(people.friend)).status).toBe("label_lost"); // weeks 2-4 not met (only week 1, as B)
     expect((await db.progress(people.partial)).status).toBe("label_lost"); // 14 January foods
-    expect((await db.progress(people.lazy)).status).toBe("label_lost"); // stopped on day 20
+    expect((await db.progress(people.lazy)).status).toBe("label_lost"); // stopped after 19 January
     const [{ participant_counter }] = await db.as<{ participant_counter: unknown }>(null, "select public.participant_counter()");
     expect(participant_counter).toEqual({ inRunning: 1, total: 4 });
   });

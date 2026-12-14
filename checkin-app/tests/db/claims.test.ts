@@ -57,7 +57,7 @@ describe("common people", () => {
   });
 
   it("refuses claiming yourself, a closed week and a week not yet open", async () => {
-    await db.setClock(ams("2027-01-08", "10:00"));
+    await db.setClock(ams("2027-01-09", "10:00"));
     await expect(claim(anna, 2, anna)).rejects.toThrow("cannot_claim_self");
     await expect(claim(anna, 1, cas)).rejects.toThrow("week_not_open");
     await expect(claim(anna, 3, cas)).rejects.toThrow("week_not_open");
@@ -92,7 +92,7 @@ describe("common people", () => {
 
   it("a free text name waits for the admin, never expires, and is only visible to the claimant", async () => {
     const id = await claim(eva, 2, null, "Lotte van de sportschool");
-    await db.setClock(ams("2027-01-12", "10:00"));
+    await db.setClock(ams("2027-01-13", "10:00"));
     expect((await db.progress(eva)).weeks[1].state).toBe("pending");
     const seen = await db.as<{ other_name: string }>(anna, "select other_name from public.meeting_claims where id = $1", [id]);
     expect(seen).toHaveLength(0);

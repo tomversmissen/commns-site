@@ -22,15 +22,15 @@ beforeAll(async () => {
   friend = await db.participant("Friend");
   partial = await db.participant("Partial");
 
-  // The whole month: perfect and friend check in every evening, partial misses foods on the 14th.
+  // The whole challenge (2 to 31 January): perfect and friend check in every evening, partial misses foods on the 14th.
   // Perfect meets common people every week (week 4 with a free text name the admin decides on).
-  for (let d = "2027-01-01"; d <= "2027-01-31"; d = addDays(d, 1)) {
+  for (let d = "2027-01-02"; d <= "2027-01-31"; d = addDays(d, 1)) {
     await db.setClock(ams(d, "21:00"));
     await db.submit(perfect, d);
     await db.submit(friend, d);
     await db.submit(partial, d, { foods: d !== "2027-01-14" });
-    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-01")) / 604_800_000) + 1;
-    if (week <= 4 && d === addDays("2027-01-01", (week - 1) * 7 + 2)) {
+    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-02")) / 604_800_000) + 1;
+    if (week <= 4 && d === addDays("2027-01-02", (week - 1) * 7 + 2)) {
       const other = week === 1 ? friend : week === 2 ? partial : week === 3 ? admin : null;
       const [{ create_claim }] = await db.as<{ create_claim: string }>(perfect, "select public.create_claim($1, $2, $3)", [week, other, other ? null : "Lotte"]);
       if (other) await db.as(other, "select public.respond_to_claim($1, 'confirm')", [create_claim]);

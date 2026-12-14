@@ -27,6 +27,7 @@ describe("submit_check_in", () => {
   it("rejects a future day and days outside the challenge", async () => {
     await db.setClock(ams("2027-01-05", "20:00"));
     expect(await db.errorAs(anna, "select public.submit_check_in('2027-01-06', '{\"mornings\":true,\"foods\":true,\"hours\":true,\"steps\":true}')")).toBe("day_in_future");
+    expect(await db.errorAs(anna, "select public.submit_check_in('2027-01-01', '{\"mornings\":true,\"foods\":true,\"hours\":true,\"steps\":true}')")).toBe("day_outside_challenge");
     expect(await db.errorAs(anna, "select public.submit_check_in('2026-12-31', '{\"mornings\":true,\"foods\":true,\"hours\":true,\"steps\":true}')")).toBe("day_outside_challenge");
     expect(await db.errorAs(anna, "select public.submit_check_in('2027-02-01', '{\"mornings\":true,\"foods\":true,\"hours\":true,\"steps\":true}')")).toBe("day_outside_challenge");
   });
@@ -45,7 +46,7 @@ describe("submit_check_in", () => {
     expect(await db.errorAs(anna, "select after_midnight from public.check_ins")).toMatch(/permission denied/);
   });
 
-  it("accepts day 31 until 1 February 12:00", async () => {
+  it("accepts the last day (31 January) until 1 February 12:00", async () => {
     await db.setClock(ams("2027-02-01", "11:30"));
     await db.submit(anna, "2027-01-31");
     await db.setClock(ams("2027-02-01", "12:00"));

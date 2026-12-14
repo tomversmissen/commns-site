@@ -20,7 +20,7 @@ export function ProgressHero({ p }: { p: Progress }) {
         break;
       case "on_track":
         if (p.dayNo > p.totalDays) {
-          // 1 February before 12:00: the challenge is over, but day 31 can still be filled in.
+          // 1 February before 12:00: the challenge is over, but the last day can still be filled in.
           big = t.progress.lastDayOpenBig;
           small = t.progress.lastDayOpenSmall;
         } else {

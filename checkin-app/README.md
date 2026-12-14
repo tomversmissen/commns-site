@@ -1,6 +1,6 @@
 # check-in · commns
 
-De check-in app voor common habits (1 t/m 31 januari 2027). Komt online op www.commns.nl/checkin/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
+De check-in app voor common habits (2 t/m 31 januari 2027). Komt online op www.commns.nl/checkin/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
 
 Deze README is de handleiding voor Steffen en Tom: bekijken, testen, een Supabase-project inrichten en live gaan. De details van de database staan in [`../supabase/README.md`](../supabase/README.md).
 
@@ -46,8 +46,8 @@ De gele balk bovenin bestaat alleen in de nepdata-modus. Daarmee zet je de klok 
 **Testklok.** De database kan doen alsof het een ander moment is, zodat je januari kunt testen in december. Alleen in het testproject:
 
 ```sql
--- zet de klok (UTC): 1 januari 20:00 in Amsterdam
-insert into private.test_clock (fake_now) values ('2027-01-01T19:00:00Z')
+-- zet de klok (UTC): 2 januari 20:00 in Amsterdam
+insert into private.test_clock (fake_now) values ('2027-01-02T19:00:00Z')
 on conflict (id) do update set fake_now = excluded.fake_now;
 
 -- en weer terug naar de echte tijd
@@ -72,7 +72,7 @@ Zet de klok niet op of na de opruimdatum (14 februari 2027) tenzij je dat wilt t
 Geldt voor het testproject en het productieproject. Het testproject `commns-checkin-test` (Frankfurt) is al ingericht, behalve eigen SMTP.
 
 1. **Project aanmaken** in een **Europese regio** (kan later niet meer). Advies uit de bouwopdracht: gratis plan voor testen, **Pro** zodra er echte deelnemers zijn. Een gratis project wordt na een week zonder activiteit gepauzeerd en heeft geen dagelijkse back-ups.
-2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 07). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt ook de privé-bucket `checkin-photos` aan, met de grootte- en typegrenzen uit de instellingen. Je hoeft de bucket dus niet zelf aan te maken.
+2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 08). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt ook de privé-bucket `checkin-photos` aan, met de grootte- en typegrenzen uit de instellingen. Je hoeft de bucket dus niet zelf aan te maken.
 3. **Controle na de migraties:**
 
    ```sql
@@ -145,7 +145,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 **Supabase-productieproject**
 
 - [ ] Project in een EU-regio, Pro-plan
-- [ ] Migraties 01 t/m 07 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket privé)
+- [ ] Migraties 01 t/m 08 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket privé)
 - [ ] URL Configuration: Site URL en beide redirect-adressen
 - [ ] Email: OTP 1 uur, 6 cijfers; sessies zonder time-box; CAPTCHA uit
 - [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met code en link, getest met Gmail, Outlook en iCloud
@@ -178,7 +178,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 ## 7. Tijdens en na de challenge
 
 - **Dagelijks (een paar minuten):** Beheer → Te beoordelen. Ontmoetingen met mensen die niet meedoen tellen pas als jij ze goedkeurt.
-- **1 februari na 12:00:** dag 31 is dicht. Beheer → Label → "Geef het label aan iedereen die klaar is". Je ziet eerst de namen. De app geeft het label nooit vanzelf.
+- **1 februari na 12:00:** de laatste dag (31 januari) is dicht. Beheer → Label → "Geef het label aan iedereen die klaar is". Je ziet eerst de namen. De app geeft het label nooit vanzelf.
 - **14 februari (voorstel):** de feed gaat dicht en de database ruimt elk uur op als het zover is (zie [`../supabase/README.md`](../supabase/README.md#bewaartermijn-voorstel-nog-niet-bevestigd)). Daarna: Beheer → Opruimen na de challenge → "Bestanden weghalen". De database kan de fotobestanden zelf niet verwijderen.
 - **Daarna:** Beheer → Accounts zonder activiteit. Er wordt nooit vanzelf een account verwijderd.
 - **Export:** Beheer → Download als CSV. Het bestand bevat e-mailadressen: niet delen, weggooien na gebruik.

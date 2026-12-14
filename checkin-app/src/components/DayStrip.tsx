@@ -2,10 +2,17 @@ import { t } from "../strings";
 import type { DayProgress, Progress, WeekProgress } from "../backend/types";
 
 
-const weekdayShort = ["vr", "za", "zo", "ma", "di", "wo", "do"]; // 1 January 2027 is a Friday
+const weekdayNames = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+/** Weekday header starting at the first day of the challenge (2 January 2027 is a Saturday). */
+const weekdayShort = (firstDay: string) => {
+  const start = new Date(`${firstDay}T12:00:00Z`).getUTCDay();
+  return Array.from({ length: 7 }, (_, i) => weekdayNames[(start + i) % 7]);
+};
+/** Day of the month for an ISO date (yyyy-mm-dd). */
+const dayOfMonth = (iso: string) => Number(iso.slice(8, 10));
 
 function cellLabel(d: DayProgress): string {
-  const parts = [`${d.dayNo} januari`];
+  const parts = [`${dayOfMonth(d.day)} januari`];
   if (d.isToday) parts.push(t.strip.cell.today);
   switch (d.state) {
     case "complete":
@@ -27,7 +34,7 @@ function cellLabel(d: DayProgress): string {
   return parts.join(", ");
 }
 
-/** 31 cells, one row per common people week (the challenge starts on a Friday, so rows are Friday to Thursday). */
+/** One cell per challenge day, one row per common people week (rows start on the weekday of the first day). */
 export function DayStrip({ p }: { p: Progress }) {
   const rows: { week?: WeekProgress; days: DayProgress[] }[] = [];
   for (let i = 0; i < p.days.length; i += 7) {
@@ -38,13 +45,13 @@ export function DayStrip({ p }: { p: Progress }) {
     <section class="strip" aria-labelledby="strip-title">
       <div class="section-head">
         <h2 id="strip-title" class="lbl">
-          {t.strip.title}
+          {t.strip.title(p.days.length)}
         </h2>
         <span class="lbl muted">common people</span>
       </div>
       <div class="strip-grid" role="list">
         <div class="strip-row strip-head" aria-hidden="true">
-          {weekdayShort.map((w) => (
+          {weekdayShort(p.days[0]?.day ?? "2027-01-02").map((w) => (
             <span key={w}>{w}</span>
           ))}
           <span />
@@ -61,7 +68,7 @@ export function DayStrip({ p }: { p: Progress }) {
                   aria-label={cellLabel(d)}
                   role="img"
                 >
-                  {d.dayNo}
+                  {dayOfMonth(d.day)}
                 </span>
               );
             })}

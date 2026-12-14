@@ -4,7 +4,7 @@ import type { PreparedPhoto } from "../lib/photo";
 
 export interface ChallengeConfig {
   name: string;
-  startDate: IsoDate; // 2027-01-01
+  startDate: IsoDate; // 2027-01-02
   endDate: IsoDate; // 2027-01-31
   timezone: string; // Europe/Amsterdam
   graceMinutes: number; // 720 = yesterday can be filled in until 12:00
