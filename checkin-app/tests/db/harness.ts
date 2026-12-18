@@ -63,12 +63,11 @@ export class TestDb {
     return row.id;
   }
 
-  /** A user with a profile and participation consent (and optionally photo consent). */
-  async participant(name: string, opts: { photos?: boolean } = {}): Promise<Uid> {
+  /** A user with a profile and participation consent. */
+  async participant(name: string): Promise<Uid> {
     const uid = await this.createUser(`${name.toLowerCase()}@example.test`);
     await this.as(uid, "select public.create_profile($1)", [name]);
     await this.as(uid, "select public.give_consent('participation')");
-    if (opts.photos) await this.as(uid, "select public.give_consent('photos')");
     return uid;
   }
 
@@ -76,9 +75,9 @@ export class TestDb {
     await this.admin("update public.profiles set is_admin = true where id = $1", [uid]);
   }
 
-  async submit(uid: Uid, day: string, items: Partial<Record<"mornings" | "foods" | "hours" | "steps", boolean>> = {}, note?: string) {
+  async submit(uid: Uid, day: string, items: Partial<Record<"mornings" | "foods" | "hours" | "steps", boolean>> = {}) {
     const all = { mornings: true, foods: true, hours: true, steps: true, ...items };
-    return this.as<{ submit_check_in: unknown }>(uid, "select public.submit_check_in($1::date, $2::jsonb, $3)", [day, JSON.stringify(all), note ?? null]);
+    return this.as<{ submit_check_in: unknown }>(uid, "select public.submit_check_in($1::date, $2::jsonb)", [day, JSON.stringify(all)]);
   }
 
   async progress(uid: Uid) {

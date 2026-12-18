@@ -58,11 +58,6 @@ describe("only admins", () => {
   it("anonymous visitors cannot even call them", async () => {
     expect(await db.errorAs(null, "select public.admin_participants()")).toMatch(/permission denied/);
   });
-
-  it("the storage overview and orphan list are not reachable from the app", async () => {
-    expect(await db.errorAs(admin, "select * from private.storage_usage")).toMatch(/permission denied/);
-    expect(await db.errorAs(admin, "select * from private.orphaned_files()")).toMatch(/permission denied/);
-  });
 });
 
 describe("participants table", () => {
@@ -128,19 +123,5 @@ describe("the label", () => {
 
   it("a participant cannot award a label to themselves", async () => {
     expect(await db.errorAs(friend, "insert into public.labels (user_id) values (auth.uid())")).toMatch(/row-level security/);
-  });
-});
-
-describe("owner tools in the SQL editor", () => {
-  it("list storage use and orphaned files", async () => {
-    await db.admin(
-      `insert into storage.objects (bucket_id, name, metadata) values
-       ('checkin-photos', $1, '{"size": 2097152}'), ('checkin-photos', $2, '{"size": 1048576}')`,
-      [`${perfect}/2027-01-05/a.jpg`, `${perfect}/2027-01-05/lost.jpg`],
-    );
-    const usage = await db.admin<{ display_name: string; files: number; megabytes: string }>("select * from private.storage_usage");
-    expect(usage[0]).toMatchObject({ display_name: "Perfect", files: 2, megabytes: "3.0" });
-    const orphans = await db.admin<{ name: string }>("select name from private.orphaned_files()");
-    expect(orphans.map((o) => o.name)).toEqual([`${perfect}/2027-01-05/a.jpg`, `${perfect}/2027-01-05/lost.jpg`]);
   });
 });

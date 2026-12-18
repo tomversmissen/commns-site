@@ -334,7 +334,8 @@ main {
   font-size: var(--fs-sm);
   font-weight: 500;
 }
-.field input {
+.field input,
+.field textarea {
   width: 100%;
   min-height: 50px;
   padding: 13px 14px;
@@ -342,8 +343,11 @@ main {
   border-radius: var(--radius-sm);
   background: var(--c-bg);
 }
-.field input::placeholder {
-  color: var(--c-muted);
+.field textarea {
+  font: inherit;
+  color: inherit;
+  min-height: 110px;
+  resize: vertical;
 }
 .counter {
   justify-self: end;
@@ -434,11 +438,6 @@ main {
 }
 .chip-off {
   color: var(--c-muted);
-}
-.done-note {
-  margin: 0;
-  font: 500 var(--fs-lg) / 1.4 var(--font-display);
-  letter-spacing: -0.01em;
 }
 .done-foot {
   display: flex;
@@ -878,133 +877,49 @@ main {
   background: var(--c-bg);
 }
 
-/* ---------- Feed ---------- */
+/* ---------- Feedback ---------- */
 
-.feed-day {
+.kind-choice {
   display: grid;
-  gap: var(--space-3);
-}
-.feed-day-title::first-letter {
-  text-transform: uppercase;
-}
-.feed-list {
-  list-style: none;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
-.feed-item {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  background: var(--c-paper);
-  border: 1px solid var(--c-line);
-  border-radius: var(--radius-lg);
-}
-.feed-item-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--c-bg);
-  border: 1px solid var(--c-line);
-  font: 700 13px/1 var(--font-display);
-}
-.feed-name {
-  font-weight: 600;
-}
-.feed-note {
-  margin: 0;
-  font: 500 var(--fs-lg) / 1.4 var(--font-display);
-  letter-spacing: -0.01em;
-}
-.photo {
-  appearance: none;
-  display: block;
   padding: 0;
   border: 0;
-  background: var(--c-line);
-  border-radius: var(--radius-photo);
-  overflow: hidden;
-  cursor: zoom-in;
-  aspect-ratio: 4 / 3;
 }
-.photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.kind-choice legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
-.chips-small .chip {
-  font-size: 12px;
-  padding: 4px 10px;
+.kind-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.kind-options .chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  cursor: pointer;
+}
+.kind-options .chip:has(input:focus-visible) {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.feedback-body {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .chip-soft {
   background: var(--c-bg);
   border-color: var(--c-bg);
   color: var(--c-soft);
 }
-.feed-item-foot {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  font-size: var(--fs-sm);
-}
 .inline-confirm {
   color: var(--c-soft);
 }
-.feed-end {
-  display: grid;
-  place-items: center;
-  padding: var(--space-4) 0;
-}
-.lightbox {
-  border: 0;
-  padding: 0;
-  max-width: 100vw;
-  max-height: 100dvh;
-  background: transparent;
-}
-.lightbox::backdrop {
-  background: rgb(11 11 11 / 0.9);
-}
-.lightbox img {
-  display: block;
-  width: min(96vw, 1200px);
-  height: auto;
-  max-height: 82dvh;
-  object-fit: contain;
-  border-radius: var(--radius-photo);
-}
-.lightbox-close {
-  display: block;
-  margin: var(--space-4) auto 0;
-  color: var(--c-on-ink);
-  border-color: var(--c-on-ink);
-}
-.feed-sk {
-  display: grid;
-  gap: var(--space-3);
-}
-.feed-sk-item {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--c-line);
-  border-radius: var(--radius-lg);
-}
-.sk-photo {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-photo);
-}
-
 /* ---------- Ik ---------- */
 
 .inline-field {
@@ -1022,14 +937,6 @@ main {
 }
 .consent-row p {
   margin: 0;
-}
-.consent-switch {
-  padding: 0;
-  border: 0;
-}
-.consent-switch .rule-switch {
-  padding: 0;
-  min-height: 44px;
 }
 .facts {
   display: grid;
@@ -1120,45 +1027,6 @@ main {
 }
 .auth p.small {
   margin: 0;
-}
-
-/* ---------- Photo in the check-in ---------- */
-
-.photo-field {
-  gap: var(--space-2);
-}
-.field-label {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.photo-slot {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-}
-.photo-slot img,
-.done-photo {
-  display: block;
-  width: 100%;
-  max-width: 320px;
-  height: auto;
-  aspect-ratio: auto;
-  border-radius: var(--radius-photo);
-  background: var(--c-line);
-}
-.photo-add {
-  display: inline-grid;
-  place-items: center;
-  justify-self: start;
-  cursor: pointer;
-}
-.photo-add:focus-within {
-  outline: 2px solid var(--c-focus);
-  outline-offset: 2px;
-}
-.photo-add.is-busy {
-  opacity: 0.6;
-  cursor: progress;
 }
 
 /* ---------- Mock bar (dev only) ---------- */
@@ -1265,6 +1133,7 @@ main {
 }
 .admin-list.card {
   margin: 0;
+  padding: var(--space-5);
 }
 .admin-names {
   margin: 6px 0 12px;

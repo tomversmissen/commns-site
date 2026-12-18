@@ -6,8 +6,8 @@ import { useAsync } from "../lib/useAsync";
 import { ErrorState, TodaySkeleton } from "../components/States";
 import { errorText, formatDate, formatShort, t } from "../strings";
 import { formatMinutes } from "../lib/dates";
-import { adminStats as stats, toCsv } from "../lib/csv";
-import type { AdminClaim, AdminParticipant, ChallengeConfig, LabelStatus } from "../backend/types";
+import { adminStats as stats, feedbackCsv, toCsv } from "../lib/csv";
+import type { AdminClaim, AdminFeedback, AdminParticipant, ChallengeConfig, FeedbackKind, LabelStatus } from "../backend/types";
 
 type Filter = "all" | LabelStatus | "awarded" | "after_midnight";
 type Sort = "name" | "days" | "status";
@@ -21,8 +21,8 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
   const data = useAsync(async () => {
     const profile = await backend.getProfile();
     if (!profile?.isAdmin) return { allowed: false as const };
-    const [people, claims, config] = await Promise.all([backend.adminParticipants(), backend.adminClaims(), backend.getConfig()]);
-    return { allowed: true as const, people, claims, config };
+    const [people, claims, feedback, config] = await Promise.all([backend.adminParticipants(), backend.adminClaims(), backend.adminFeedback(), backend.getConfig()]);
+    return { allowed: true as const, people, claims, feedback, config };
   }, [refreshKey, version]);
 
   if (!data.data) return data.status === "error" ? <ErrorState onRetry={reload} /> : <TodaySkeleton />;
@@ -33,7 +33,7 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
       </div>
     );
   }
-  const { people, claims, config } = data.data;
+  const { people, claims, feedback, config } = data.data;
   const participants = people.filter((p) => p.participant);
   const toReview = claims.filter((c) => c.isFreeText && c.status === "pending");
   const eligible = participants.filter((p) => p.progress.status === "finished_eligible" && !p.label);
@@ -57,6 +57,7 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
       </dl>
 
       <ReviewSection claims={claims} onChanged={reload} />
+      <FeedbackSection feedback={feedback} />
       <LabelSection eligible={eligible} onChanged={reload} />
       <ParticipantsSection people={people} config={config} onChanged={reload} />
       <DeclinedSection claims={claims} />
@@ -141,6 +142,55 @@ function ReviewCard({ claim, onChanged }: { claim: AdminClaim; onChanged: () => 
       </div>
       {error && <p class="err" role="alert">{error}</p>}
     </article>
+  );
+}
+
+// ---------- Feedback ----------
+
+const FEEDBACK_SHOWN = 10;
+
+function FeedbackSection({ feedback }: { feedback: AdminFeedback[] }) {
+  const [kind, setKind] = useState<FeedbackKind | "all">("all");
+  const [all, setAll] = useState(false);
+  const kinds = Object.entries(t.feedback.kinds) as [FeedbackKind, string][];
+  const matching = feedback.filter((f) => kind === "all" || f.kind === kind);
+  const shown = all ? matching : matching.slice(0, FEEDBACK_SHOWN);
+  return (
+    <section class="stack" aria-labelledby="adm-feedback">
+      <h2 id="adm-feedback" class="lbl">{t.admin.feedbackTitle}</h2>
+      {feedback.length === 0 ? (
+        <p class="card muted">{t.admin.feedbackEmpty}</p>
+      ) : (
+        <>
+          <div class="admin-controls">
+            <label>
+              <span class="muted small">{t.admin.filter}</span>
+              <select value={kind} onChange={(e) => setKind((e.target as HTMLSelectElement).value as FeedbackKind | "all")}>
+                <option value="all">{t.admin.feedbackAll(feedback.length)}</option>
+                {kinds.map(([k, l]) => <option key={k} value={k}>{l} ({feedback.filter((f) => f.kind === k).length})</option>)}
+              </select>
+            </label>
+          </div>
+          {shown.length > 0 && (
+            <ul class="admin-list card">
+              {shown.map((f) => (
+                <li key={f.id}>
+                  <span class="feedback-body">{f.body}</span>
+                  <span class="muted small">{t.feedback.kinds[f.kind]} · {f.displayName} · {formatDate(f.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {shown.length < matching.length && (
+            <button type="button" class="link" onClick={() => setAll(true)}>{t.admin.feedbackMore(matching.length)}</button>
+          )}
+          <button type="button" class="btn-ghost admin-export" onClick={() => downloadCsv("commns-feedback", feedbackCsv(feedback, t.feedback.kinds))}>
+            {t.admin.feedbackExport}
+          </button>
+          <p class="muted small">{t.admin.feedbackExportHint}</p>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -365,28 +415,8 @@ function DeclinedSection({ claims }: { claims: AdminClaim[] }) {
 
 function CleanupSection({ refreshKey }: { refreshKey: number }) {
   const backend = useBackend();
-  const [version, setVersion] = useState(0);
-  const status = useAsync(() => backend.adminCleanupStatus(), [version, refreshKey]);
-  const [ask, setAsk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const status = useAsync(() => backend.adminCleanupStatus(), [refreshKey]);
   const s = status.data;
-
-  async function remove() {
-    if (!s) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      const n = await backend.adminRemoveOrphanedFiles(s.orphanedFiles);
-      setMsg({ ok: true, text: t.admin.orphansDone(n) });
-      setAsk(false);
-      setVersion((v) => v + 1);
-    } catch (e) {
-      setMsg({ ok: false, text: errorText(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <section class="card stack" aria-labelledby="adm-cleanup">
@@ -397,26 +427,8 @@ function CleanupSection({ refreshKey }: { refreshKey: number }) {
         <>
           <p class="small">{t.admin.cleanupIntro(formatDate(`${s.deleteFrom}T12:00:00Z`))}</p>
           <p class="small"><b>{s.deletedAt ? t.admin.cleanupDone(formatDate(s.deletedAt)) : t.admin.cleanupPending(formatDate(`${s.deleteFrom}T12:00:00Z`))}</b></p>
-          <p class="small">{t.admin.orphans(s.orphanedFiles.length)}</p>
-          {s.orphanedFiles.length > 0 && (
-            <>
-              <p class="muted small">{t.admin.orphansWhy}</p>
-              {!ask ? (
-                <button type="button" class="btn-ghost admin-export" onClick={() => setAsk(true)}>{t.admin.orphansButton(s.orphanedFiles.length)}</button>
-              ) : (
-                <div class="confirm-box">
-                  <p>{t.admin.orphansConfirm}</p>
-                  <div class="actions-row">
-                    <button type="button" class="btn" onClick={remove} disabled={busy}>{busy ? t.form.submitting : t.admin.orphansYes}</button>
-                    <button type="button" class="link" onClick={() => setAsk(false)}>{t.week.cancel}</button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
         </>
       )}
-      {msg && <p class={msg.ok ? "ok small" : "err"} role="status">{msg.text}</p>}
     </section>
   );
 }
@@ -455,17 +467,19 @@ function InactiveSection({ refreshKey }: { refreshKey: number }) {
 
 // ---------- CSV export ----------
 
+function downloadCsv(name: string, csv: string) {
+  // BOM so Excel opens the accents correctly.
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function ExportSection({ people, config }: { people: AdminParticipant[]; config: ChallengeConfig }) {
-  function download() {
-    // BOM so Excel opens the accents correctly.
-    const blob = new Blob(["﻿" + toCsv(people, config.commonPeopleWeeks)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `commns-deelnemers-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+  const download = () => downloadCsv("commns-deelnemers", toCsv(people, config.commonPeopleWeeks));
   return (
     <section class="card stack" aria-labelledby="adm-export">
       <h2 id="adm-export" class="lbl">{t.admin.exportTitle}</h2>
@@ -485,8 +499,6 @@ function ConfigSection({ config }: { config: ChallengeConfig }) {
     [c.expiry, t.admin.hours(config.claimExpiryHours)],
     [c.maxClaims, String(config.maxClaimsPerWeek)],
     [c.bothCount, config.claimCountsForBoth ? t.admin.yes : t.admin.no],
-    [c.note, t.admin.chars(config.maxNoteLength)],
-    [c.photo, t.admin.photo(config.photoMaxLongSide, Math.round(config.photoMaxBytes / 1048576), config.photosPerDayMax)],
     [t.admin.retention, formatDate(`${config.retentionDate}T12:00:00Z`)],
   ];
   return (

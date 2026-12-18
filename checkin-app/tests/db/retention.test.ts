@@ -14,13 +14,13 @@ beforeAll(async () => {
   await db.setClock(ams("2026-12-28", "10:00"));
   admin = await db.participant("Steffen");
   await db.makeAdmin(admin);
-  perfect = await db.participant("Perfect", { photos: true });
+  perfect = await db.participant("Perfect");
   friend = await db.participant("Friend");
   lost = await db.participant("Lost");
 
   for (let d = "2027-01-02"; d <= "2027-01-31"; d = addDays(d, 1)) {
     await db.setClock(ams(d, "21:00"));
-    await db.submit(perfect, d, {}, d === "2027-01-05" ? "Mooie ochtend" : undefined);
+    await db.submit(perfect, d);
     await db.submit(friend, d);
     if (d !== "2027-01-10") await db.submit(lost, d);
     const week = Math.floor((Date.parse(d) - Date.parse("2027-01-02")) / 604_800_000) + 1;
@@ -31,13 +31,7 @@ beforeAll(async () => {
       else await db.as(admin, "select public.admin_decide_claim($1, true)", [create_claim]);
     }
     if (d === "2027-01-03") await db.as(lost, "select public.create_claim(1, null, 'Buurman Kees')");
-    if (d === "2027-01-05") {
-      const [{ id }] = await db.admin<{ id: string }>("select id from public.check_ins where user_id = $1 and day = $2", [perfect, d]);
-      await db.as(perfect, `insert into public.photos (user_id, check_in_id, storage_path, thumb_path, content_type, bytes, width, height)
-        values ($1, $2, $3, $4, 'image/jpeg', 200000, 1600, 1200)`, [perfect, id, `${perfect}/${d}/a.jpg`, `${perfect}/${d}/a.thumb.jpg`]);
-      await db.admin("insert into storage.objects (bucket_id, name) values ('checkin-photos', $1), ('checkin-photos', $2)",
-        [`${perfect}/${d}/a.jpg`, `${perfect}/${d}/a.thumb.jpg`]);
-    }
+    if (d === "2027-01-05") await db.as(lost, "select public.submit_feedback('missing', 'Recepten')");
   }
   await db.setClock(ams("2027-02-02", "10:00"));
   await db.as(admin, "select public.admin_set_label($1, true)", [perfect]);
@@ -48,33 +42,21 @@ describe("before the retention date", () => {
     await db.setClock(ams("2027-02-13", "23:59"));
     expect(await run()).toMatchObject({ ran: false, deleteFrom: "2027-02-14" });
     expect(await count("public.check_ins")).toBe(89);
-    expect(await count("public.photos")).toBe(1);
+    expect(await count("public.feedback")).toBe(1);
     expect(await count("public.challenge_results")).toBe(0);
-  });
-
-  it("the feed is still open", async () => {
-    expect(await db.as(friend, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(30);
-    expect(await db.as(friend, "select 1 from public.photos where user_id = $1", [perfect])).toHaveLength(1);
-  });
-
-  it("an admin cannot delete a file that still belongs to a photo", async () => {
-    await db.as(admin, "delete from storage.objects where name = $1", [`${perfect}/2027-01-05/a.jpg`]);
-    expect(await count("storage.objects")).toBe(2);
   });
 });
 
 describe("on the retention date", () => {
-  it("the feed closes at midnight, even before the job ran", async () => {
+  it("feedback can no longer be sent from midnight, even before the job ran", async () => {
     await db.setClock(ams("2027-02-14", "00:01"));
-    expect(await db.as(friend, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(0);
-    expect(await db.as(friend, "select 1 from public.photos where user_id = $1", [perfect])).toHaveLength(0);
-    expect(await db.as(perfect, "select 1 from public.check_ins where user_id = $1", [perfect])).toHaveLength(30);
+    expect(await db.errorAs(friend, "select public.submit_feedback('more', 'Wandelen')")).toBe("feedback_closed");
   });
 
   it("saves the end results and deletes the content", async () => {
     await db.setClock(ams("2027-02-14", "00:05"));
-    expect(await run()).toMatchObject({ ran: true, resultsSaved: 4, checkInsDeleted: 89, photosDeleted: 1, claimsDeleted: 5 });
-    for (const t of ["public.check_ins", "public.check_in_items", "public.photos", "public.meeting_claims", "public.blocked_claimants"]) {
+    expect(await run()).toMatchObject({ ran: true, resultsSaved: 4, checkInsDeleted: 89, claimsDeleted: 5, feedbackDeleted: 1 });
+    for (const t of ["public.check_ins", "public.check_in_items", "public.feedback", "public.meeting_claims", "public.blocked_claimants"]) {
       expect(await count(t)).toBe(0);
     }
     const results = await db.admin<{ user_id: string; complete_days: number; met_weeks: number; status: string }>(
@@ -85,7 +67,7 @@ describe("on the retention date", () => {
 
   it("keeps accounts, consents and labels", async () => {
     expect(await count("public.profiles")).toBe(4);
-    expect(await count("public.consents")).toBe(5);
+    expect(await count("public.consents")).toBe(4);
     expect(await count("public.labels")).toBe(1);
   });
 
@@ -111,14 +93,11 @@ describe("on the retention date", () => {
   });
 });
 
-describe("photo files after retention", () => {
-  it("are listed for the admin and the admin can delete them", async () => {
-    const [{ admin_cleanup_status: s }] = await db.as<{ admin_cleanup_status: { deleteFrom: string; deletedAt: string; orphanedFiles: string[] } }>(admin, "select public.admin_cleanup_status()");
+describe("cleanup status", () => {
+  it("shows the admin when the content was deleted", async () => {
+    const [{ admin_cleanup_status: s }] = await db.as<{ admin_cleanup_status: { deleteFrom: string; deletedAt: string } }>(admin, "select public.admin_cleanup_status()");
     expect(s.deleteFrom).toBe("2027-02-14");
     expect(s.deletedAt).toBeTruthy();
-    expect(s.orphanedFiles).toEqual([`${perfect}/2027-01-05/a.jpg`, `${perfect}/2027-01-05/a.thumb.jpg`]);
-    await db.as(admin, "delete from storage.objects where bucket_id = 'checkin-photos'");
-    expect(await count("storage.objects")).toBe(0);
   });
 
   it("nobody else can see the status or run the job", async () => {

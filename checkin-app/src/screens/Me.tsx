@@ -3,7 +3,6 @@ import { useBackend } from "../backend";
 import { useAsync } from "../lib/useAsync";
 import { ErrorState, TodaySkeleton } from "../components/States";
 import { errorText, formatDate, t } from "../strings";
-import type { Consent } from "../backend/types";
 
 export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: () => void }) {
   const backend = useBackend();
@@ -13,10 +12,7 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
 
   if (!data.data) return data.status === "error" ? <ErrorState onRetry={reload} /> : <TodaySkeleton />;
   const d = data.data;
-  const latest = (kind: Consent["kind"]) => [...d.consents].reverse().find((c) => c.kind === kind);
-  const photos = latest("photos");
-  const photosOn = !!photos && !photos.withdrawnAt;
-  const participation = latest("participation");
+  const participation = d.consents[d.consents.length - 1];
 
   return (
     <div class="screen me" aria-busy={data.status === "loading"}>
@@ -34,7 +30,6 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
             {participation && <p class="muted small">{t.me.given(formatDate(participation.acceptedAt), participation.policyVersion)}</p>}
           </div>
         </div>
-        <PhotoConsent on={photosOn} consent={photos} photoCount={d.photos} onChanged={reload} />
       </section>
 
       <section class="card stack" aria-labelledby="stored-title">
@@ -43,8 +38,8 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
           <div><dt>{t.me.email}</dt><dd>{d.email ?? "–"}</dd></div>
           <div><dt>{t.me.joined}</dt><dd>{formatDate(`${d.joinedOn}T12:00:00Z`)}</dd></div>
           <div><dt>{t.me.checkIns}</dt><dd>{d.checkIns}</dd></div>
-          <div><dt>{t.me.photosCount}</dt><dd>{d.photos}</dd></div>
           <div><dt>{t.me.claims}</dt><dd>{d.claims}</dd></div>
+          <div><dt>{t.me.feedback}</dt><dd>{d.feedback}</dd></div>
         </dl>
         <p class="muted small">{t.me.retention}</p>
         <a class="link" href="#/privacy">{t.me.privacy}</a>
@@ -95,67 +90,6 @@ function NameForm({ initial, onSaved }: { initial: string; onSaved: () => void }
       </div>
       {msg && <p class={msg.ok ? "ok small" : "err"} role="status">{msg.text}</p>}
     </form>
-  );
-}
-
-function PhotoConsent({ on, consent, photoCount, onChanged }: { on: boolean; consent?: Consent; photoCount: number; onChanged: () => void }) {
-  const backend = useBackend();
-  const [busy, setBusy] = useState(false);
-  const [offerDelete, setOfferDelete] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-
-  async function toggle() {
-    setBusy(true);
-    try {
-      await backend.setPhotoConsent(!on);
-      setOfferDelete(on && photoCount > 0);
-      onChanged();
-    } catch (e) {
-      setMsg(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function removeAll() {
-    setBusy(true);
-    try {
-      await backend.deleteMyPhotos();
-      setOfferDelete(false);
-      setMsg(t.me.photosDeleted);
-      onChanged();
-    } catch (e) {
-      setMsg(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div class="consent-row">
-      <div class={`rule ${on ? "rule-on" : ""} consent-switch`}>
-        <button type="button" role="switch" aria-checked={on} class="rule-switch" onClick={toggle} disabled={busy}>
-          <b>{t.me.photos}</b>
-          <span class="track" aria-hidden="true"><span class="thumb" /></span>
-        </button>
-      </div>
-      {consent && (
-        <p class="muted small">
-          {on ? t.me.given(formatDate(consent.acceptedAt), consent.policyVersion) : consent.withdrawnAt ? t.me.withdrawn(formatDate(consent.withdrawnAt)) : ""}
-        </p>
-      )}
-      {!on && <p class="muted small">{t.me.photosOffHint}</p>}
-      {offerDelete && (
-        <div class="confirm-box">
-          <p>{t.me.deletePhotosOffer}</p>
-          <button type="button" class="btn-ghost" onClick={removeAll} disabled={busy}>{t.me.deletePhotos}</button>
-        </div>
-      )}
-      {!offerDelete && photoCount > 0 && (
-        <button type="button" class="link muted-link" onClick={removeAll} disabled={busy}>{t.me.deletePhotos}</button>
-      )}
-      {msg && <p class="small" role="status">{msg}</p>}
-    </div>
   );
 }
 

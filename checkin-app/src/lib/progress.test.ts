@@ -5,7 +5,7 @@ import { mockConfig as config } from "../backend/mock";
 import type { CheckIn, DailyItems, MyClaim } from "../backend/types";
 
 const ALL: DailyItems = { mornings: true, foods: true, hours: true, steps: true };
-const ci = (day: string, items: DailyItems = ALL): CheckIn => ({ day, items, note: null, submittedAt: `${day}T20:00:00Z` });
+const ci = (day: string, items: DailyItems = ALL): CheckIn => ({ day, items, submittedAt: `${day}T20:00:00Z` });
 const days = (from: number, to: number, items: DailyItems = ALL) =>
   Array.from({ length: to - from + 1 }, (_, i) => ci(`2027-01-${String(from + i).padStart(2, "0")}`, items));
 const confirmedWeeks = (n: number): MyClaim[] =>

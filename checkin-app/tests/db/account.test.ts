@@ -10,18 +10,14 @@ const claim = (uid: Uid, week: number, other: Uid | null, name: string | null = 
 beforeAll(async () => {
   db = await TestDb.create();
   await db.setClock(ams("2026-12-20", "10:00"));
-  anna = await db.participant("Anna", { photos: true });
+  anna = await db.participant("Anna");
   bram = await db.participant("Bram");
   cas = await db.participant("Cas");
   dirk = await db.participant("Dirk");
 
   await db.setClock(ams("2027-01-03", "20:00"));
-  await db.submit(anna, "2027-01-03", {}, "Notitie van Anna");
-  await db.as(anna, "insert into storage.objects (bucket_id, name) values ('checkin-photos', $1), ('checkin-photos', $2)",
-    [`${anna}/2027-01-03/p.jpg`, `${anna}/2027-01-03/p.thumb.jpg`]);
-  await db.as(anna, `insert into public.photos (user_id, check_in_id, storage_path, thumb_path, content_type, bytes, width, height)
-    select auth.uid(), id, $1, $2, 'image/jpeg', 300000, 1600, 1200 from public.check_ins where user_id = auth.uid()`,
-    [`${anna}/2027-01-03/p.jpg`, `${anna}/2027-01-03/p.thumb.jpg`]);
+  await db.submit(anna, "2027-01-03");
+  await db.as(anna, "select public.submit_feedback('hard', 'Vroeg opstaan')");
 
   // Bram claimed Anna and she confirmed: Bram's week 1 depends on Anna.
   const confirmed = await claim(bram, 1, anna);
@@ -37,8 +33,8 @@ beforeAll(async () => {
 describe("mijn gegevens", () => {
   it("shows the user's own email, consents and counts, and nobody else's", async () => {
     const [{ my_data }] = await db.as<{ my_data: Record<string, unknown> }>(anna, "select public.my_data()");
-    expect(my_data).toMatchObject({ email: "anna@example.test", checkIns: 1, photos: 1, claims: 2 });
-    expect((my_data.consents as unknown[]).length).toBe(2);
+    expect(my_data).toMatchObject({ email: "anna@example.test", checkIns: 1, claims: 2, feedback: 1 });
+    expect((my_data.consents as unknown[]).length).toBe(1);
     const [{ my_data: brams }] = await db.as<{ my_data: Record<string, unknown> }>(bram, "select public.my_data()");
     expect(brams.email).toBe("bram@example.test");
     expect(await db.errorAs(null, "select public.my_data()")).toMatch(/permission denied/);
@@ -47,15 +43,12 @@ describe("mijn gegevens", () => {
 
 describe("delete_my_account", () => {
   it("removes all of Anna's rows; other participants keep their confirmed weeks", async () => {
-    // The app deletes the files through the Storage API first (allowed by the storage policy).
-    await db.as(anna, "delete from storage.objects where name like $1", [`${anna}/%`]);
     await db.as(anna, "select public.delete_my_account()");
 
-    for (const [table, col] of [["profiles", "id"], ["consents", "user_id"], ["check_ins", "user_id"], ["photos", "user_id"], ["labels", "user_id"]] as const) {
+    for (const [table, col] of [["profiles", "id"], ["consents", "user_id"], ["check_ins", "user_id"], ["feedback", "user_id"], ["labels", "user_id"]] as const) {
       expect(await db.admin(`select 1 from public.${table} where ${col} = $1`, [anna]), table).toHaveLength(0);
     }
     expect(await db.admin("select 1 from auth.users where id = $1", [anna])).toHaveLength(0);
-    expect(await db.admin("select 1 from storage.objects where name like $1", [`${anna}/%`])).toHaveLength(0);
     expect(await db.admin("select 1 from public.check_in_items it left join public.check_ins ci on ci.id = it.check_in_id where ci.id is null")).toHaveLength(0);
 
     // The free text name and the pending claim are gone; confirmed meetings remain without Anna's id or note.
@@ -73,14 +66,6 @@ describe("delete_my_account", () => {
     expect((await db.progress(cas)).weeks[0].state).toBe("met");
     const [{ other_name }] = await db.as<{ other_name: string }>(bram, "select other_name from public.my_claims()");
     expect(other_name).toBe("verwijderd account");
-  });
-
-  it("the feed still works for the others", async () => {
-    await db.setClock(ams("2027-01-09", "20:00"));
-    await db.submit(bram, "2027-01-09");
-    const rows = await db.as<{ display_name: string }>(cas,
-      "select p.display_name from public.check_ins ci join public.profiles p on p.id = ci.user_id order by ci.day desc");
-    expect(rows.map((r) => r.display_name)).toEqual(["Bram"]);
   });
 
   it("an anonymous visitor cannot delete anything", async () => {

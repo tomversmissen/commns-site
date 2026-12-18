@@ -6,13 +6,12 @@
 
 import { addDays, dateRange, isDayOpen, localNow, type IsoDate } from "../lib/dates";
 import { computeProgress, effectiveClaimStatus } from "../lib/progress";
-import type { PreparedPhoto } from "../lib/photo";
 import type {
   AdminCleanup,
   AdminClaim,
   InactiveAccount,
+  AdminFeedback,
   AdminParticipant,
-  FeedPhoto,
   Backend,
   ChallengeConfig,
   CheckIn,
@@ -20,8 +19,8 @@ import type {
   ClaimStatus,
   ClaimView,
   DailyItems,
-  FeedItem,
-  FeedPage,
+  FeedbackItem,
+  FeedbackKind,
   IncomingClaim,
   MyClaim,
   MyData,
@@ -37,14 +36,10 @@ export const mockConfig: ChallengeConfig = {
   endDate: "2027-01-31",
   timezone: "Europe/Amsterdam",
   graceMinutes: 12 * 60,
-  maxNoteLength: 140,
   commonPeopleWeeks: 4,
   claimExpiryHours: 48,
   maxClaimsPerWeek: 3,
   claimCountsForBoth: true,
-  photoMaxBytes: 5 * 1024 * 1024,
-  photoMaxLongSide: 1600,
-  photosPerDayMax: 1,
   retentionDate: "2027-02-14",
 };
 
@@ -59,7 +54,7 @@ export interface MockControls {
   account: MockAccount;
 }
 
-const STORE_KEY = "commns-mock-v2";
+const STORE_KEY = "commns-mock-v3";
 const ALL: DailyItems = { mornings: true, foods: true, hours: true, steps: true };
 const ME = "me";
 
@@ -95,21 +90,14 @@ interface Stored {
   /** After logging in: welcome screen (true) or straight into the app. */
   newUser: boolean;
   displayName: string;
-  photoConsent: boolean;
   deleted: boolean;
   edits: CheckIn[];
   claims: StoredClaim[];
   blocked: string[];
-  hiddenFeed: string[];
-  /** Photos added in this session. Only the thumbnail is kept (sessionStorage is small) and used for both sizes. */
-  uploads: { id: string; day: IsoDate; url: string; width: number; height: number }[];
-  /** Days whose generated sample photo was deleted. */
-  removedPhotoDays: IsoDate[];
-  photosWiped: boolean;
+  feedback: FeedbackItem[];
   /** Beheer: labels and decisions on the sample free text claims. */
   labels: Record<string, { awardedAt: string; note: string | null }>;
   adminDecisions: Record<string, { status: ClaimStatus; note: string | null; at: string }>;
-  orphansRemoved?: boolean;
 }
 
 function seedClaims(): StoredClaim[] {
@@ -125,7 +113,7 @@ function seedClaims(): StoredClaim[] {
 
 function fresh(): Stored {
   // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
-  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", photoConsent: true, deleted: false, edits: [], claims: seedClaims(), blocked: [], hiddenFeed: [], uploads: [], removedPhotoDays: [], photosWiped: false, labels: {}, adminDecisions: {} };
+  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", deleted: false, edits: [], claims: seedClaims(), blocked: [], feedback: [], labels: {}, adminDecisions: {} };
 }
 
 function load(): Stored {
@@ -139,35 +127,6 @@ function load(): Stored {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-const notes = [
-  "Om 5:40 op, buiten nog donker.",
-  "12.300 stappen, grotendeels langs het water.",
-  "Eerste drie uur zonder telefoon. Rustiger hoofd.",
-  null,
-  "Soep gemaakt met alleen groente en zout.",
-  null,
-  "Zwaar vandaag, toch gedaan.",
-  "Met z'n drieën gelopen.",
-];
-
-/** Small deterministic hash, so the fake feed looks the same on every reload. */
-function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-/** A calm monochrome placeholder picture (no real photos in mock mode). */
-function fakePhoto(seed: number, w: number, h: number): string {
-  const g1 = 40 + (seed % 60);
-  const g2 = 150 + ((seed >> 3) % 80);
-  const cx = 20 + ((seed >> 5) % 60);
-  const cy = 25 + ((seed >> 7) % 50);
-  const r = 18 + ((seed >> 9) % 22);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${Math.round((100 * h) / w)}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${g2},${g2},${g2 - 4})"/><stop offset="1" stop-color="rgb(${g1},${g1},${g1})"/></linearGradient></defs><rect width="100" height="200" fill="url(#g)"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgb(${g2 + 20},${g2 + 20},${g2 + 16})" opacity=".55"/><rect y="70" width="100" height="130" fill="rgb(${g1 - 20},${g1 - 20},${g1 - 20})" opacity=".35"/></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
 
 export function createMockBackend() {
   let state = load();
@@ -201,15 +160,14 @@ export function createMockBackend() {
     const lastGenerated = addDays(t, now().minutes < mockConfig.graceMinutes ? -2 : -1);
     const generated: CheckIn[] = dateRange(mockConfig.startDate, lastGenerated)
       .filter((d) => d <= mockConfig.endDate)
-      .map((day, i) => ({
+      .map((day) => ({
         day,
         items: state.scenario === "label_lost" && day === "2027-01-05" ? { ...ALL, foods: false } : ALL,
-        note: notes[i % notes.length],
         submittedAt: ams(day, "20:15"),
       }));
     const map = new Map(generated.map((c) => [c.day, c]));
     for (const e of state.edits) map.set(e.day, e);
-    return [...map.values()].filter((c) => c.day <= t && !state.hiddenFeed.includes(`${ME}:${c.day}`));
+    return [...map.values()].filter((c) => c.day <= t);
   }
 
   function myClaimsForProgress(): MyClaim[] {
@@ -221,53 +179,6 @@ export function createMockBackend() {
         return { weekNo: c.weekNo, status: s, requestedAt: c.requestedAt, asOtherParty: c.claimantId !== ME };
       });
   }
-
-  /** Other participants' check-ins, generated from a hash so they are stable. */
-  function othersOn(day: IsoDate): FeedItem[] {
-    return people
-      .filter((p) => hash(p.id + day) % 10 < 7) // about 7 in 10 check in on a given day
-      .map((p) => {
-        const h = hash(p.id + day + "x");
-        const items: DailyItems = { mornings: h % 9 !== 0, foods: h % 11 !== 0, hours: h % 13 !== 0, steps: h % 7 !== 0 };
-        const photoCount = h % 3 === 0 ? 1 : 0;
-        return {
-          checkInId: `${p.id}:${day}`,
-          userId: p.id,
-          displayName: p.displayName,
-          day,
-          items,
-          note: notes[h % notes.length],
-          photos: Array.from({ length: photoCount }, (_, i) => {
-            const portrait = h % 2 === 0;
-            const [w, hh] = portrait ? [1200, 1600] : [1600, 1200];
-            const src = fakePhoto(h + i, w, hh);
-            return { id: `${p.id}:${day}:${i}`, thumbUrl: src, fullUrl: src, width: w, height: hh };
-          }),
-          isOwn: false,
-        };
-      })
-      .filter((it) => !state.hiddenFeed.includes(it.checkInId));
-  }
-
-  /** My photos for a day: what was uploaded, or a stable sample photo on about half of the days. */
-  function myPhotosOn(day: IsoDate): FeedPhoto[] {
-    const up = state.uploads.filter((u) => u.day === day).map((u) => ({ id: u.id, thumbUrl: u.url, fullUrl: u.url, width: u.width, height: u.height }));
-    if (up.length > 0) return up;
-    // Sample photos only on earlier days, so today's check-in starts without one.
-    if (day >= today() || state.photosWiped || state.removedPhotoDays.includes(day) || !checkIns().some((c) => c.day === day)) return [];
-    const h = hash("me" + day);
-    if (h % 2 !== 0) return [];
-    const src = fakePhoto(h, 1600, 1200);
-    return [{ id: `me:${day}`, thumbUrl: src, fullUrl: src, width: 1600, height: 1200 }];
-  }
-
-  const blobToDataUrl = (b: Blob) =>
-    new Promise<string>((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result as string);
-      r.onerror = () => reject(new Error("photo_unreadable"));
-      r.readAsDataURL(b);
-    });
 
   // ----- Beheer sample data -----
 
@@ -291,7 +202,6 @@ export function createMockBackend() {
     const ins: CheckIn[] = days.map((day) => ({
       day,
       items: day === persona.partialOn ? { ...ALL, foods: false } : ALL,
-      note: null,
       submittedAt: ams(day, "21:00"),
     }));
     const claims: MyClaim[] = [];
@@ -318,6 +228,14 @@ export function createMockBackend() {
     { id: "a1", weekNo: 2, claimantName: "Daan", otherName: "Kees (buurman)", isFreeText: true, note: "Samen de hond uitgelaten, kent de community via Noor.", status: "pending", declineReason: null, adminNote: null, requestedAt: ams("2027-01-10", "18:00"), respondedAt: null },
     { id: "a2", weekNo: 1, claimantName: "Bas", otherName: "Iris", isFreeText: false, note: null, status: "declined", declineReason: "not_true", adminNote: null, requestedAt: ams("2027-01-05", "20:00"), respondedAt: ams("2027-01-06", "09:00") },
     { id: "a3", weekNo: 3, claimantName: "Mila", otherName: "Henk (opa van Sanne)", isFreeText: true, note: null, status: "pending", declineReason: null, adminNote: null, requestedAt: ams("2027-01-17", "11:00"), respondedAt: null },
+  ];
+
+  const sampleFeedback: AdminFeedback[] = [
+    { id: "f1", displayName: "Lisa", kind: "hard", body: "Voor 6:00 opstaan lukt, maar ik ben 's avonds om negen uur al op.", createdAt: ams("2027-01-04", "20:40") },
+    { id: "f2", displayName: "Ruben", kind: "missing", body: "Ideeën voor onbewerkte lunches op werk. In de kantine is bijna alles bewerkt.", createdAt: ams("2027-01-06", "12:50") },
+    { id: "f3", displayName: "Noor", kind: "more", body: "Samen wandelen, graag ook doordeweeks in de ochtend.", createdAt: ams("2027-01-08", "09:15") },
+    { id: "f4", displayName: "Joris", kind: "hard", body: "Drie uur geen social media is lastig, want ik gebruik Instagram voor mijn werk.", createdAt: ams("2027-01-09", "10:05") },
+    { id: "f5", displayName: "Iris", kind: "less", body: "Minder berichten op één dag in de groep.", createdAt: ams("2027-01-11", "19:20") },
   ];
 
   const backend: Backend & { marker: string; controls: MockControls; isDeleted(): boolean; setControls(c: Partial<MockControls>): void; reset(): void; subscribe(l: () => void): () => void } = {
@@ -376,12 +294,11 @@ export function createMockBackend() {
       persist();
     },
 
-    async completeSignup(name: string, photos: boolean) {
+    async completeSignup(name: string) {
       await sleep(500);
       const clean = name.trim();
       if (clean.length < 1 || clean.length > 40) throw new Error("invalid_name");
       state.displayName = clean;
-      state.photoConsent = photos;
       state.auth = "ready";
       state.newUser = false;
       persist();
@@ -404,17 +321,15 @@ export function createMockBackend() {
       return checkIns().find((c) => c.day === day) ?? null;
     },
 
-    async submitCheckIn(day, items, note) {
+    async submitCheckIn(day, items) {
       await sleep(500);
       // Same checks the database function submit_check_in does.
       const n = now();
       if (day < mockConfig.startDate || day > mockConfig.endDate) throw new Error("day_outside_challenge");
       if (day > n.date) throw new Error("day_in_future");
       if (!isDayOpen(day, n, mockConfig.graceMinutes)) throw new Error("day_closed");
-      if (note && note.length > mockConfig.maxNoteLength) throw new Error("note_too_long");
-      const saved: CheckIn = { day, items, note: note || null, submittedAt: clock().toISOString() };
+      const saved: CheckIn = { day, items, submittedAt: clock().toISOString() };
       state.edits = [...state.edits.filter((e) => e.day !== day), saved];
-      state.hiddenFeed = state.hiddenFeed.filter((h) => h !== `${ME}:${day}`);
       persist();
       return saved;
     },
@@ -508,66 +423,28 @@ export function createMockBackend() {
       persist();
     },
 
-    // ----- Photos -----
+    // ----- Feedback -----
 
-    async getPhotoConsent() {
-      return state.photoConsent;
-    },
-
-    async getDayPhotos(day: IsoDate) {
+    async getMyFeedback() {
       await sleep(150);
-      return myPhotosOn(day);
+      return [...state.feedback].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
 
-    async addPhoto(day: IsoDate, photo: PreparedPhoto) {
-      await sleep(700);
-      if (!state.photoConsent) throw new Error("photo_not_allowed");
-      if (!isDayOpen(day, now(), mockConfig.graceMinutes)) throw new Error("day_closed");
-      if (!checkIns().some((c) => c.day === day)) throw new Error("no_check_in");
-      if (myPhotosOn(day).length >= mockConfig.photosPerDayMax) throw new Error("photo_not_allowed");
-      state.uploads.push({ id: `up:${Date.now()}`, day, url: await blobToDataUrl(photo.thumb), width: photo.width, height: photo.height });
+    async sendFeedback(kind: FeedbackKind, body: string) {
+      await sleep(400);
+      // Same checks as submit_feedback in the database.
+      const text = body.trim();
+      if (archived()) throw new Error("feedback_closed");
+      if (!text) throw new Error("feedback_empty");
+      if (text.length > 500) throw new Error("note_too_long");
+      if (state.feedback.filter((f) => localNow(new Date(f.createdAt), mockConfig.timezone).date === today()).length >= 10) throw new Error("feedback_limit");
+      state.feedback.push({ id: `fb-${Date.now()}`, kind, body: text, createdAt: clock().toISOString() });
       persist();
     },
 
-    async deletePhoto(photoId: string) {
-      await sleep(250);
-      if (photoId.startsWith("me:")) state.removedPhotoDays.push(photoId.slice(3));
-      state.uploads = state.uploads.filter((u) => u.id !== photoId);
-      persist();
-    },
-
-    // ----- Feed -----
-
-    async getFeed(cursor: string | null): Promise<FeedPage> {
-      await sleep(300);
-      const t = today();
-      if (archived()) return { items: [], next: null };
-      const newest = cursor ?? (t > mockConfig.endDate ? mockConfig.endDate : t);
-      if (newest < mockConfig.startDate) return { items: [], next: null };
-      const days = dateRange(addDays(newest, -2), newest).filter((d) => d >= mockConfig.startDate).reverse();
-      const mine = checkIns();
-      const items: FeedItem[] = [];
-      for (const day of days) {
-        const own = mine.find((c) => c.day === day);
-        if (own) {
-          items.push({
-            checkInId: `${ME}:${day}`, userId: ME, displayName: state.displayName, day, items: own.items, note: own.note, isOwn: true,
-            photos: myPhotosOn(day),
-          });
-        }
-        const others = othersOn(day);
-        // Today: only those who already checked in by now (roughly after 07:00).
-        items.push(...(day === t ? others.filter((_, i) => i * 90 + 7 * 60 < now().minutes) : others));
-      }
-      const oldest = days[days.length - 1];
-      return { items, next: oldest > mockConfig.startDate ? addDays(oldest, -1) : null };
-    },
-
-    async deleteCheckIn(checkInId: string) {
-      await sleep(250);
-      if (!checkInId.startsWith(`${ME}:`)) throw new Error("not_allowed");
-      state.hiddenFeed.push(checkInId);
-      state.edits = state.edits.filter((e) => `${ME}:${e.day}` !== checkInId);
+    async deleteFeedback(id: string) {
+      await sleep(200);
+      state.feedback = state.feedback.filter((f) => f.id !== id);
       persist();
     },
 
@@ -577,7 +454,6 @@ export function createMockBackend() {
       await sleep(150);
       const consents = [
         { kind: "participation" as const, policyVersion: "placeholder-2026-12", acceptedAt: ams("2026-12-28", "20:04"), withdrawnAt: null },
-        { kind: "photos" as const, policyVersion: "placeholder-2026-12", acceptedAt: ams("2026-12-28", "20:04"), withdrawnAt: state.photoConsent ? null : clock().toISOString() },
       ];
       return {
         profile: { id: ME, displayName: state.displayName, isAdmin: true },
@@ -585,8 +461,8 @@ export function createMockBackend() {
         joinedOn: "2026-12-28",
         consents,
         checkIns: checkIns().length,
-        photos: checkIns().reduce((n, c) => n + myPhotosOn(c.day).length, 0),
         claims: visibleClaims().filter((c) => c.claimantId === ME).length,
+        feedback: state.feedback.length,
       };
     },
 
@@ -595,19 +471,6 @@ export function createMockBackend() {
       const n = name.trim();
       if (n.length < 1 || n.length > 40) throw new Error("invalid_name");
       state.displayName = n;
-      persist();
-    },
-
-    async setPhotoConsent(on: boolean) {
-      await sleep(250);
-      state.photoConsent = on;
-      persist();
-    },
-
-    async deleteMyPhotos() {
-      await sleep(400);
-      state.photosWiped = true;
-      state.uploads = [];
       persist();
     },
 
@@ -701,23 +564,21 @@ export function createMockBackend() {
       return n;
     },
 
+    async adminFeedback() {
+      await sleep(200);
+      if (archived()) return [];
+      const t = clock().getTime();
+      const mine = state.feedback.map((f) => ({ ...f, displayName: state.displayName }));
+      return [...sampleFeedback, ...mine].filter((f) => Date.parse(f.createdAt) <= t).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
     async adminCleanupStatus(): Promise<AdminCleanup> {
       await sleep(250);
       const done = archived();
       return {
         deleteFrom: mockConfig.retentionDate,
         deletedAt: done ? ams(mockConfig.retentionDate, "00:05") : null,
-        orphanedFiles: done && !state.orphansRemoved
-          ? people.flatMap((p) => [`${p.id}/2027-01-05/a.jpg`, `${p.id}/2027-01-05/a.thumb.jpg`])
-          : [],
       };
-    },
-
-    async adminRemoveOrphanedFiles(paths: string[]) {
-      await sleep(600);
-      state.orphansRemoved = true;
-      persist();
-      return paths.length;
     },
 
     async adminInactiveAccounts(days: number): Promise<InactiveAccount[]> {

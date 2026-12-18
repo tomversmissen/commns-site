@@ -2,6 +2,8 @@
 
 De check-in app voor common habits (2 t/m 31 januari 2027). Komt online op www.commns.nl/checkin/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
 
+De app is alleen voor de check-ins van de challenge (wie krijgt het label pre-launch member) en voor feedback aan commns. Er is geen feed en er zijn geen foto's: praten en foto's delen gebeurt in de community (besluit 18 december 2026). Deelnemers zien elkaars check-ins niet.
+
 Deze README is de handleiding voor Steffen en Tom: bekijken, testen, een Supabase-project inrichten en live gaan. De details van de database staan in [`../supabase/README.md`](../supabase/README.md).
 
 **Inhoud**
@@ -62,7 +64,7 @@ Zet de klok niet op of na de opruimdatum (14 februari 2027) tenzij je dat wilt t
 | --- | --- |
 | `npm run dev:mock` | App met nepdata |
 | `npm run dev` | App tegen het project in `.env.local` |
-| `npm test` | Alle tests: voortgangsregels, foto- en CSV-hulpjes, en de database (de echte migraties in een lokale Postgres, zonder Docker) |
+| `npm test` | Alle tests: voortgangsregels, CSV-hulpjes, en de database (de echte migraties in een lokale Postgres, zonder Docker) |
 | `npm run typecheck` | TypeScript-controle |
 | `npm run build` | Productiebuild naar `dist/`, met controle op nepdata en externe domeinen |
 | `scripts/build-site.sh` | De hele site zoals GitHub hem publiceert: landingspagina plus `/checkin/`, in `_site/` |
@@ -72,13 +74,13 @@ Zet de klok niet op of na de opruimdatum (14 februari 2027) tenzij je dat wilt t
 Geldt voor het testproject en het productieproject. Het testproject `commns-checkin-test` (Frankfurt) is al ingericht, behalve eigen SMTP.
 
 1. **Project aanmaken** in een **Europese regio** (kan later niet meer). Advies uit de bouwopdracht: gratis plan voor testen, **Pro** zodra er echte deelnemers zijn. Een gratis project wordt na een week zonder activiteit gepauzeerd en heeft geen dagelijkse back-ups.
-2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 08). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt ook de privé-bucket `checkin-photos` aan, met de grootte- en typegrenzen uit de instellingen. Je hoeft de bucket dus niet zelf aan te maken.
+2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 09). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt nog een lege privé-bucket `checkin-photos` aan. Die is sinds migratie 09 niet meer nodig en voor niemand bereikbaar: verwijder hem daarna in het dashboard (Storage → `checkin-photos` → Delete bucket).
 3. **Controle na de migraties:**
 
    ```sql
    select * from private.test_clock;                                         -- leeg in productie
    select jobname, schedule, active from cron.job;                           -- commns-retention, 5 * * * *, true
-   select id, public, file_size_limit from storage.buckets;                  -- checkin-photos, false, 5242880
+   select id from storage.buckets;                                           -- leeg, na het verwijderen van de bucket
    ```
 
 4. **Authentication → URL Configuration**
@@ -145,7 +147,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 **Supabase-productieproject**
 
 - [ ] Project in een EU-regio, Pro-plan
-- [ ] Migraties 01 t/m 08 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket privé)
+- [ ] Migraties 01 t/m 09 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket weg)
 - [ ] URL Configuration: Site URL en beide redirect-adressen
 - [ ] Email: OTP 1 uur, 6 cijfers; sessies zonder time-box; CAPTCHA uit
 - [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met code en link, getest met Gmail, Outlook en iCloud
@@ -156,7 +158,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 
 - [ ] Definitieve privacyverklaring vervangt de tijdelijke tekst (`src/app.tsx`, functie `Privacy`, en `privacyPage` in `src/strings.ts`)
 - [ ] Nieuwe versie gezet, zodat toestemmingen bij de juiste tekst horen:
-      `update public.challenge_config set participation_policy_version = '2026-12-xx', photo_policy_version = '2026-12-xx';`
+      `update public.challenge_config set participation_policy_version = '2026-12-xx';`
 - [ ] Bewaartermijn juridisch bevestigd (of datum aangepast)
 - [ ] Verwerkersovereenkomsten met Supabase en de mailprovider
 
@@ -170,7 +172,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 **Na de eerste login**
 
 - [ ] Steffen (en Tom) beheerder gemaakt
-- [ ] Een complete check-in met foto gedaan en in de feed gezien, vanaf een tweede account
+- [ ] Een check-in gedaan en feedback gestuurd met een tweede account, en allebei gezien in Beheer
 - [ ] Een common people-verzoek gedaan en bevestigd met een tweede account
 - [ ] De telefoonchecks uit hoofdstuk 8
 - [ ] Testaccounts en testinhoud verwijderd (Ik → Account verwijderen)
@@ -178,8 +180,9 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 ## 7. Tijdens en na de challenge
 
 - **Dagelijks (een paar minuten):** Beheer → Te beoordelen. Ontmoetingen met mensen die niet meedoen tellen pas als jij ze goedkeurt.
+- **Wekelijks:** Beheer → Feedback. Wat vinden mensen moeilijk, wat missen ze, wat willen ze meer of minder? Bruikbaar voor de challenge en voor content. De download bevat geen namen, maar lees de teksten na voor je iets overneemt: mensen kunnen zelf een naam noemen. In de app staat dat we feedback alleen zonder naam in content gebruiken.
 - **1 februari na 12:00:** de laatste dag (31 januari) is dicht. Beheer → Label → "Geef het label aan iedereen die klaar is". Je ziet eerst de namen. De app geeft het label nooit vanzelf.
-- **14 februari (voorstel):** de feed gaat dicht en de database ruimt elk uur op als het zover is (zie [`../supabase/README.md`](../supabase/README.md#bewaartermijn-voorstel-nog-niet-bevestigd)). Daarna: Beheer → Opruimen na de challenge → "Bestanden weghalen". De database kan de fotobestanden zelf niet verwijderen.
+- **14 februari (voorstel):** download vóór deze datum de feedback als je die wilt bewaren. De database verwijdert dan vanzelf de check-ins, verzoeken en feedback (zie [`../supabase/README.md`](../supabase/README.md#bewaartermijn-voorstel-nog-niet-bevestigd)). Beheer → Opruimen na de challenge laat zien of het gebeurd is.
 - **Daarna:** Beheer → Accounts zonder activiteit. Er wordt nooit vanzelf een account verwijderd.
 - **Export:** Beheer → Download als CSV. Het bestand bevat e-mailadressen: niet delen, weggooien na gebruik.
 
@@ -187,12 +190,11 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 
 Niet te automatiseren, wel nodig voor livegang. Doe dit met het testproject en de testklok op een dag in januari.
 
-- [ ] iPhone, Safari: inloggen, check-in met foto (portret en liggend), feed, foto vergroten
+- [ ] iPhone, Safari: inloggen, check-in, common people-verzoek, feedback sturen
 - [ ] Android, Chrome: hetzelfde
 - [ ] De inloglink openen vanuit de Instagram-app (in-app browser): komt de app goed binnen of is de code nodig?
 - [ ] De inloglink openen vanuit de Gmail-app en vanuit Apple Mail
 - [ ] Inloggen met de code in plaats van de link
-- [ ] Een iPhone-foto die gedraaid is gemaakt staat rechtop
 - [ ] Langzame verbinding (in Chrome-ontwikkelaarstools "Slow 4G"): laadschermen, geen dubbele check-in bij twee keer tikken
 - [ ] Liggend scherm
 - [ ] Grotere tekstgrootte (iOS: Instellingen → Beeldscherm en helderheid → Tekstgrootte; Android: Lettergrootte)
@@ -208,8 +210,8 @@ Dit is een technische opsomming, geen juridisch advies. Alles staat in het Supab
 | E-mailadres | Supabase Auth (`auth.users`) | Alleen de persoon zelf en beheerders (Beheer, CSV) |
 | Naam in de app | `profiles` | Andere deelnemers |
 | Toestemmingen met versie en tijdstip | `consents` | De persoon zelf en beheerders |
-| Check-ins: dag, de vier vinkjes, notitie, tijdstip, "na middernacht" | `check_ins`, `check_in_items` | Andere deelnemers (behalve "na middernacht": alleen beheerders) |
-| Foto's en kleine versies | Storage-bucket `checkin-photos` (privé) en `photos` | Andere deelnemers, zolang de eigenaar toestemming voor foto's heeft. Bij uploaden opnieuw opgeslagen in de browser, zonder EXIF-gegevens zoals locatie |
+| Check-ins: dag, de vier vinkjes, tijdstip, "na middernacht" | `check_ins`, `check_in_items` | De persoon zelf en beheerders ("na middernacht": alleen beheerders) |
+| Feedback: soort, tekst, tijdstip | `feedback` | De persoon zelf en beheerders |
 | Common people: wie wie leerde kennen, week, notitie, status, reden van afwijzen | `meeting_claims` | De twee betrokkenen en beheerders |
 | Namen van mensen die niet meedoen (vrije tekst) | `meeting_claims.other_name` | Alleen degene die het invulde en beheerders |
 | Blokkades | `blocked_claimants` | Alleen degene die blokkeerde |
@@ -219,7 +221,7 @@ Dit is een technische opsomming, geen juridisch advies. Alles staat in het Supab
 
 Verder: de mailprovider verwerkt e-mailadressen om de inlogmail te sturen. Supabase en GitHub Pages houden zelf technische logboeken bij (bijvoorbeeld IP-adressen bij inloggen en paginabezoek); hoe lang staat in hun voorwaarden. De app gebruikt geen cookies voor tracking, geen analytics en laadt niets van andere domeinen dan het Supabase-project.
 
-**Verwijderen:** een deelnemer kan onder Ik op elk moment een foto, een check-in of het hele account verwijderen, inclusief de fotobestanden. Op de opruimdatum gaat de rest van de inhoud weg (hoofdstuk 7).
+**Verwijderen:** een deelnemer kan onder Ik op elk moment het hele account verwijderen, en onder Feedback elk eigen bericht. Op de opruimdatum gaat de rest van de inhoud weg (hoofdstuk 7).
 
 ## 10. Open besluiten
 
@@ -236,7 +238,7 @@ De app werkt met deze standaardwaarden. Alles staat als instelling in `challenge
 | Mail naar B bij een nieuw verzoek | Niet in versie 1; B ziet het in de app |
 | Maximaal aantal verzoeken per week | 3 (`max_claims_per_week`) |
 | Aanmelden | Open (`registration_open`), geen maximum (`max_participants` leeg) |
-| Foto's | 1 per dag, maximaal 5 MB, langste zijde 1600 px |
+| Feedback | Met naam zichtbaar voor beheerders, maximaal 10 berichten per dag van 500 tekens, weg op de opruimdatum |
 | Mailprovider | Nog te kiezen |
 | Branding | Tijdelijk overgenomen van de landingspagina, tot Sams branding er is |
 

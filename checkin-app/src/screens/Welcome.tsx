@@ -3,14 +3,13 @@ import { useBackend } from "../backend";
 import { errorText, t } from "../strings";
 
 // Kept outside the component so a trip to the privacy statement does not wipe what was filled in.
-const draft = { name: "", participation: false, photos: false };
+const draft = { name: "", participation: false };
 
-/** First login: name, participation consent (required) and photo consent (optional). Nothing is pre-ticked. */
+/** First login: name and participation consent (required, not pre-ticked). */
 export function Welcome({ onDone }: { onDone: () => void }) {
   const backend = useBackend();
   const [name, setName] = useState(draft.name);
   const [participation, setParticipation] = useState(draft.participation);
-  const [photos, setPhotos] = useState(draft.photos);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,8 +23,8 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await backend.completeSignup(name, photos);
-      Object.assign(draft, { name: "", participation: false, photos: false });
+      await backend.completeSignup(name);
+      Object.assign(draft, { name: "", participation: false });
       onDone();
     } catch (err) {
       setError(errorText(err));
@@ -76,23 +75,6 @@ export function Welcome({ onDone }: { onDone: () => void }) {
               }}
             />
             <span>{t.welcome.participationCheck}</span>
-          </label>
-        </section>
-
-        <section class="card stack" aria-labelledby="w-photos">
-          <h2 id="w-photos" class="lbl">{t.welcome.photosTitle}</h2>
-          <p class="small">{t.welcome.photosBody}</p>
-          <label class="check-row">
-            <input
-              type="checkbox"
-              checked={photos}
-              onChange={(e) => {
-                const v = (e.target as HTMLInputElement).checked;
-                setPhotos(v);
-                draft.photos = v;
-              }}
-            />
-            <span>{t.welcome.photosCheck}</span>
           </label>
         </section>
 

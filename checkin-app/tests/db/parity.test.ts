@@ -13,11 +13,11 @@ const people: Record<string, Uid> = {};
 
 async function tsProgress(uid: Uid, now: string) {
   const checkIns = (
-    await db.admin<{ day: string; items: Record<string, boolean>; note: string | null; submitted_at: Date }>(
-      `select to_char(ci.day, 'YYYY-MM-DD') as day, jsonb_object_agg(it.rule_key, it.met) as items, ci.note, ci.submitted_at
+    await db.admin<{ day: string; items: Record<string, boolean>; submitted_at: Date }>(
+      `select to_char(ci.day, 'YYYY-MM-DD') as day, jsonb_object_agg(it.rule_key, it.met) as items, ci.submitted_at
          from public.check_ins ci join public.check_in_items it on it.check_in_id = ci.id
         where ci.user_id = $1 group by ci.id`, [uid])
-  ).map((r): CheckIn => ({ day: r.day, items: r.items as CheckIn["items"], note: r.note, submittedAt: r.submitted_at.toISOString() }));
+  ).map((r): CheckIn => ({ day: r.day, items: r.items as CheckIn["items"], submittedAt: r.submitted_at.toISOString() }));
   const claims = (
     await db.admin<{ week_no: number; status: string; requested_at: Date; other_user_id: string | null; claimant_id: string }>(
       "select week_no, status, requested_at, other_user_id, claimant_id from public.meeting_claims where claimant_id = $1 or other_user_id = $1", [uid])
@@ -28,7 +28,7 @@ async function tsProgress(uid: Uid, now: string) {
 
 beforeAll(async () => {
   db = await TestDb.create();
-  config = { name: "common habits", startDate: "2027-01-02", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, maxNoteLength: 140, commonPeopleWeeks: 4, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, photoMaxBytes: 5242880, photoMaxLongSide: 1600, photosPerDayMax: 1, retentionDate: "2027-02-14" };
+  config = { name: "common habits", startDate: "2027-01-02", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, commonPeopleWeeks: 4, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, retentionDate: "2027-02-14" };
   await db.setClock(ams("2026-12-28", "10:00"));
   for (const name of ["perfect", "partial", "lazy", "friend"]) people[name] = await db.participant(name);
 

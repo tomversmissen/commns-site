@@ -1,6 +1,5 @@
 import type { DailyRuleKey } from "../strings";
 import type { IsoDate, LocalNow } from "../lib/dates";
-import type { PreparedPhoto } from "../lib/photo";
 
 export interface ChallengeConfig {
   name: string;
@@ -8,15 +7,11 @@ export interface ChallengeConfig {
   endDate: IsoDate; // 2027-01-31
   timezone: string; // Europe/Amsterdam
   graceMinutes: number; // 720 = yesterday can be filled in until 12:00
-  maxNoteLength: number;
   commonPeopleWeeks: number; // 4
   claimExpiryHours: number; // 48 (proposal, not confirmed)
   maxClaimsPerWeek: number; // 3 (proposal)
   claimCountsForBoth: boolean; // OPEN, default true
-  photoMaxBytes: number;
-  photoMaxLongSide: number; // px
-  photosPerDayMax: number; // 1 (proposal)
-  /** From this date the feed is closed and the content is deleted (proposal: 2027-02-14). */
+  /** From this date the content is deleted (proposal: 2027-02-14). */
   retentionDate: IsoDate;
 }
 
@@ -25,7 +20,6 @@ export type DailyItems = Record<DailyRuleKey, boolean>;
 export interface CheckIn {
   day: IsoDate;
   items: DailyItems;
-  note: string | null;
   submittedAt: string; // set by the server
 }
 
@@ -123,33 +117,19 @@ export interface ParticipantRef {
 
 export type ClaimDecision = "confirm" | "not_true" | "already_knew";
 
-export interface FeedPhoto {
+/** hard: what is difficult, missing: what they miss, more / less: what they want to see more or less of. */
+export type FeedbackKind = "hard" | "missing" | "more" | "less";
+
+/** Feedback to commns. Only the writer and admins can read it. */
+export interface FeedbackItem {
   id: string;
-  thumbUrl: string;
-  fullUrl: string;
-  width: number;
-  height: number;
-}
-
-export interface FeedItem {
-  checkInId: string;
-  userId: string;
-  displayName: string;
-  day: IsoDate;
-  items: DailyItems;
-  note: string | null;
-  photos: FeedPhoto[];
-  isOwn: boolean;
-}
-
-export interface FeedPage {
-  items: FeedItem[];
-  /** Pass to getFeed for the next page; null when there is nothing older. */
-  next: string | null;
+  kind: FeedbackKind;
+  body: string;
+  createdAt: string;
 }
 
 export interface Consent {
-  kind: "participation" | "photos";
+  kind: "participation";
   policyVersion: string;
   acceptedAt: string;
   withdrawnAt: string | null;
@@ -161,8 +141,8 @@ export interface MyData {
   joinedOn: IsoDate;
   consents: Consent[];
   checkIns: number;
-  photos: number;
   claims: number;
+  feedback: number;
 }
 
 // ---------- Beheer (admins only; the database refuses everyone else) ----------
@@ -194,6 +174,10 @@ export interface AdminClaim {
   respondedAt: string | null;
 }
 
+export interface AdminFeedback extends FeedbackItem {
+  displayName: string;
+}
+
 /** signed_out: show login. needs_profile: logged in, but no name or participation consent yet. */
 export type AuthState = "signed_out" | "needs_profile" | "ready";
 
@@ -212,22 +196,15 @@ export interface Backend {
   linkError: boolean;
   sendLoginEmail(email: string): Promise<void>;
   verifyLoginCode(email: string, code: string): Promise<void>;
-  /** Creates the profile and records participation consent (and photo consent when chosen). */
-  completeSignup(name: string, photos: boolean): Promise<void>;
+  /** Creates the profile and records participation consent. */
+  completeSignup(name: string): Promise<void>;
 
   getProfile(): Promise<Profile | null>;
   getProgress(): Promise<Progress>;
   getCheckIn(day: IsoDate): Promise<CheckIn | null>;
-  submitCheckIn(day: IsoDate, items: DailyItems, note: string | null): Promise<CheckIn>;
+  submitCheckIn(day: IsoDate, items: DailyItems): Promise<CheckIn>;
   getIncomingClaims(): Promise<IncomingClaim[]>;
   getCounter(): Promise<ParticipantCounter>;
-
-  // Photos with a check-in
-  getPhotoConsent(): Promise<boolean>;
-  getDayPhotos(day: IsoDate): Promise<FeedPhoto[]>;
-  /** The check-in for the day must exist and the day must still be open. */
-  addPhoto(day: IsoDate, photo: PreparedPhoto): Promise<void>;
-  deletePhoto(photoId: string): Promise<void>;
 
   // Week (common people)
   getMyClaims(): Promise<ClaimView[]>;
@@ -236,15 +213,14 @@ export interface Backend {
   respondToClaim(claimId: string, decision: ClaimDecision): Promise<void>;
   blockClaimant(userId: string): Promise<void>;
 
-  // Feed
-  getFeed(cursor: string | null): Promise<FeedPage>;
-  deleteCheckIn(checkInId: string): Promise<void>;
+  // Feedback
+  getMyFeedback(): Promise<FeedbackItem[]>;
+  sendFeedback(kind: FeedbackKind, body: string): Promise<void>;
+  deleteFeedback(id: string): Promise<void>;
 
   // Ik / mijn gegevens
   getMyData(): Promise<MyData>;
   updateDisplayName(name: string): Promise<void>;
-  setPhotoConsent(on: boolean): Promise<void>;
-  deleteMyPhotos(): Promise<void>;
   deleteAccount(): Promise<void>;
   signOut(): Promise<void>;
 
@@ -256,9 +232,8 @@ export interface Backend {
   adminSetLabel(userId: string, award: boolean, note: string | null, force?: boolean): Promise<void>;
   /** Awards to the listed people who are finished_eligible and have no label yet. Returns how many. */
   adminAwardEligible(userIds: string[]): Promise<number>;
+  adminFeedback(): Promise<AdminFeedback[]>;
   adminCleanupStatus(): Promise<AdminCleanup>;
-  /** Removes photo files that no photo row points to. Returns how many were removed. */
-  adminRemoveOrphanedFiles(paths: string[]): Promise<number>;
   adminInactiveAccounts(days: number): Promise<InactiveAccount[]>;
 }
 
@@ -266,7 +241,6 @@ export interface AdminCleanup {
   deleteFrom: IsoDate;
   /** When the content was deleted, null when not yet. */
   deletedAt: string | null;
-  orphanedFiles: string[];
 }
 
 export interface InactiveAccount {

@@ -1,4 +1,4 @@
-import type { AdminParticipant } from "../backend/types";
+import type { AdminFeedback, AdminParticipant, FeedbackKind } from "../backend/types";
 
 /** Counts for one row of the admin table. */
 export function adminStats(p: AdminParticipant) {
@@ -25,6 +25,12 @@ export function toCsv(people: AdminParticipant[], weeks: number): string {
       p.afterMidnightDays.join(" "), p.label?.awardedAt.slice(0, 10) ?? "", p.label?.note ?? "",
     ];
   });
-  return [head, ...rows].map((r) => r.map(csvField).join(";")).join("\r\n");
+  return toRows([head, ...rows]);
 }
 
+/** Feedback without names, so it can be kept and used for content. */
+export function feedbackCsv(feedback: AdminFeedback[], kinds: Record<FeedbackKind, string>): string {
+  return toRows([["soort", "datum", "tekst"], ...feedback.map((f) => [kinds[f.kind], f.createdAt.slice(0, 10), f.body])]);
+}
+
+const toRows = (rows: (string | number)[][]) => rows.map((r) => r.map(csvField).join(";")).join("\r\n");

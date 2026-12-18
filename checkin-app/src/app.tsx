@@ -4,7 +4,7 @@ import type { AuthState, Backend } from "./backend/types";
 import type { MockBackend } from "./backend/mock";
 import { Today } from "./screens/Today";
 import { Week } from "./screens/Week";
-import { Feed } from "./screens/Feed";
+import { Feedback } from "./screens/Feedback";
 import { Me } from "./screens/Me";
 import { Login } from "./screens/Login";
 import { Welcome } from "./screens/Welcome";
@@ -12,12 +12,12 @@ import { ErrorState, Placeholder, TodaySkeleton } from "./components/States";
 import { MockBar } from "./components/MockBar";
 import { t } from "./strings";
 
-type Route = "today" | "week" | "feed" | "me" | "privacy" | "admin";
+type Route = "today" | "week" | "feedback" | "me" | "privacy" | "admin";
 
-// Hash routing: GitHub Pages cannot rewrite deep links, so /checkin/#/feed instead of /checkin/feed.
+// Hash routing: GitHub Pages cannot rewrite deep links, so /checkin/#/week instead of /checkin/week.
 function readRoute(): Route {
   const h = location.hash.replace(/^#\/?/, "");
-  return (["week", "feed", "me", "privacy", "admin"] as const).find((r) => h.startsWith(r)) ?? "today";
+  return (["week", "feedback", "me", "privacy", "admin"] as const).find((r) => h.startsWith(r)) ?? "today";
 }
 
 export function App() {
@@ -79,7 +79,7 @@ export function App() {
   else if (auth === "needs_profile") screen = <Welcome onDone={refreshAuth} />;
   else if (route === "today") screen = <Today refreshKey={refreshKey} />;
   else if (route === "week") screen = <Week refreshKey={refreshKey} onChanged={bump} />;
-  else if (route === "feed") screen = <Feed refreshKey={refreshKey} />;
+  else if (route === "feedback") screen = <Feedback refreshKey={refreshKey} />;
   else if (route === "me") screen = <Me refreshKey={refreshKey} onDeleted={() => setDeleted(true)} />;
   else if (route === "admin") screen = <AdminLoader refreshKey={refreshKey} />;
   else screen = <Placeholder />;
@@ -87,7 +87,7 @@ export function App() {
   const tabs = [
     ["today", "#/", t.nav.today, 0],
     ["week", "#/week", t.nav.week, incoming],
-    ["feed", "#/feed", t.nav.feed, 0],
+    ["feedback", "#/feedback", t.nav.feedback, 0],
     ["me", "#/me", t.nav.me, 0],
   ] as const;
 

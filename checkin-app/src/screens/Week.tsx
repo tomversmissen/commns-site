@@ -279,7 +279,7 @@ function ClaimForm({ weekNo, onCreated }: { weekNo: number; onCreated: () => voi
 
       <div class="field">
         <label for={`note-${weekNo}`}>
-          {t.week.noteLabel} <span class="muted">({t.form.noteOptional})</span>
+          {t.week.noteLabel} <span class="muted">({t.form.optional})</span>
         </label>
         <input id={`note-${weekNo}`} type="text" maxLength={280} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
       </div>
