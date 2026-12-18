@@ -1,0 +1,123 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { TestDb, ams, type Uid } from "./harness";
+import { addDays } from "../../src/lib/dates";
+
+// Retention date in config: 2027-02-14 (proposal). Amsterdam is UTC+1 in February too.
+let db: TestDb;
+let admin: Uid, perfect: Uid, friend: Uid, lost: Uid;
+
+const run = async () => (await db.admin<{ r: Record<string, unknown> }>("select private.run_retention() as r"))[0].r;
+const count = async (table: string) => Number((await db.admin<{ n: number }>(`select count(*)::int as n from ${table}`))[0].n);
+
+beforeAll(async () => {
+  db = await TestDb.create();
+  await db.setClock(ams("2026-12-28", "10:00"));
+  admin = await db.participant("Steffen");
+  await db.makeAdmin(admin);
+  perfect = await db.participant("Perfect");
+  friend = await db.participant("Friend");
+  lost = await db.participant("Lost");
+
+  for (let d = "2027-01-02"; d <= "2027-01-31"; d = addDays(d, 1)) {
+    await db.setClock(ams(d, "21:00"));
+    await db.submit(perfect, d);
+    await db.submit(friend, d);
+    if (d !== "2027-01-10") await db.submit(lost, d);
+    const week = Math.floor((Date.parse(d) - Date.parse("2027-01-02")) / 604_800_000) + 1;
+    if (week <= 4 && d === addDays("2027-01-02", (week - 1) * 7 + 1)) {
+      const other = [friend, lost, admin][week - 1] ?? null;
+      const [{ create_claim }] = await db.as<{ create_claim: string }>(perfect, "select public.create_claim($1, $2, $3)", [week, other, other ? null : "Lotte"]);
+      if (other) await db.as(other, "select public.respond_to_claim($1, 'confirm')", [create_claim]);
+      else await db.as(admin, "select public.admin_decide_claim($1, true)", [create_claim]);
+    }
+    if (d === "2027-01-03") await db.as(lost, "select public.create_claim(1, null, 'Buurman Kees')");
+    if (d === "2027-01-05") await db.as(lost, "select public.submit_feedback('missing', 'Recepten')");
+  }
+  await db.setClock(ams("2027-02-02", "10:00"));
+  await db.as(admin, "select public.admin_set_label($1, true)", [perfect]);
+}, 60_000);
+
+describe("before the retention date", () => {
+  it("the job does nothing", async () => {
+    await db.setClock(ams("2027-02-13", "23:59"));
+    expect(await run()).toMatchObject({ ran: false, deleteFrom: "2027-02-14" });
+    expect(await count("public.check_ins")).toBe(89);
+    expect(await count("public.feedback")).toBe(1);
+    expect(await count("public.challenge_results")).toBe(0);
+  });
+});
+
+describe("on the retention date", () => {
+  it("feedback can no longer be sent from midnight, even before the job ran", async () => {
+    await db.setClock(ams("2027-02-14", "00:01"));
+    expect(await db.errorAs(friend, "select public.submit_feedback('more', 'Wandelen')")).toBe("feedback_closed");
+  });
+
+  it("saves the end results and deletes the content", async () => {
+    await db.setClock(ams("2027-02-14", "00:05"));
+    expect(await run()).toMatchObject({ ran: true, resultsSaved: 4, checkInsDeleted: 89, claimsDeleted: 5, feedbackDeleted: 1 });
+    for (const t of ["public.check_ins", "public.check_in_items", "public.feedback", "public.meeting_claims", "public.blocked_claimants"]) {
+      expect(await count(t)).toBe(0);
+    }
+    const results = await db.admin<{ user_id: string; complete_days: number; met_weeks: number; status: string }>(
+      "select user_id, complete_days, met_weeks, status from public.challenge_results");
+    expect(results.find((r) => r.user_id === perfect)).toMatchObject({ complete_days: 30, met_weeks: 4, status: "finished_eligible" });
+    expect(results.find((r) => r.user_id === lost)).toMatchObject({ complete_days: 29, status: "label_lost" });
+  });
+
+  it("keeps accounts, consents and labels", async () => {
+    expect(await count("public.profiles")).toBe(4);
+    expect(await count("public.consents")).toBe(4);
+    expect(await count("public.labels")).toBe(1);
+  });
+
+  it("progress shows the saved end result", async () => {
+    const p = await db.progress(perfect);
+    expect(p).toMatchObject({ archived: true, completeDays: 30, weeksMet: 4, status: "finished_eligible", labelAwarded: true, days: [], weeks: [] });
+    expect((await db.progress(lost)).status).toBe("label_lost");
+    // Admin table keeps working.
+    const [{ admin_participants }] = await db.as<{ admin_participants: { id: string; progress: { completeDays: number } }[] }>(admin, "select public.admin_participants()");
+    expect(admin_participants.find((r) => r.id === friend)!.progress.completeDays).toBe(30);
+  });
+
+  it("running again changes nothing", async () => {
+    await db.setClock(ams("2027-02-20", "10:05"));
+    expect(await run()).toMatchObject({ ran: true, resultsSaved: 0, checkInsDeleted: 0 });
+    const [r] = await db.admin<{ complete_days: number }>("select complete_days from public.challenge_results where user_id = $1", [perfect]);
+    expect(r.complete_days).toBe(30);
+  });
+
+  it("each participant sees only their own result", async () => {
+    expect(await db.as(friend, "select user_id from public.challenge_results")).toEqual([{ user_id: friend }]);
+    expect(await db.as(admin, "select user_id from public.challenge_results")).toHaveLength(4);
+  });
+});
+
+describe("cleanup status", () => {
+  it("shows the admin when the content was deleted", async () => {
+    const [{ admin_cleanup_status: s }] = await db.as<{ admin_cleanup_status: { deleteFrom: string; deletedAt: string } }>(admin, "select public.admin_cleanup_status()");
+    expect(s.deleteFrom).toBe("2027-02-14");
+    expect(s.deletedAt).toBeTruthy();
+  });
+
+  it("nobody else can see the status or run the job", async () => {
+    expect(await db.errorAs(friend, "select public.admin_cleanup_status()")).toBe("not_allowed");
+    expect(await db.errorAs(friend, "select private.run_retention()")).toMatch(/permission denied/);
+    expect(await db.errorAs(admin, "select private.run_retention()")).toMatch(/permission denied/);
+  });
+});
+
+describe("inactive accounts", () => {
+  it("lists accounts without activity for the given number of days, deletes nothing", async () => {
+    await db.admin("update public.profiles set created_at = '2026-12-28'");
+    await db.admin("update auth.users set last_sign_in_at = $1 where id = $2", [ams("2027-03-01", "09:00"), friend]);
+    await db.setClock(ams("2027-05-20", "10:00"));
+    const list = async (days: number) =>
+      (await db.as<{ admin_inactive_accounts: { displayName: string }[] }>(admin, "select public.admin_inactive_accounts($1)", [days]))[0]
+        .admin_inactive_accounts.map((a) => a.displayName).sort();
+    expect(await list(90)).toEqual(["Lost", "Perfect", "Steffen"]);
+    expect(await list(30)).toEqual(["Friend", "Lost", "Perfect", "Steffen"]);
+    expect(await count("public.profiles")).toBe(4);
+    expect(await db.errorAs(friend, "select public.admin_inactive_accounts(90)")).toBe("not_allowed");
+  });
+});
