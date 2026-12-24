@@ -17,8 +17,10 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
 
   return (
     <div class="screen me" aria-busy={data.status === "loading"}>
-      <header class="page-head band">
-        <h1 class="disp page-title">{t.me.title}</h1>
+      <header class="band statement-band">
+        <h1 class="sr-only">{t.me.title}</h1>
+        <p class="statement">{t.me.hello(d.profile.displayName)}</p>
+        <p class="band-small band-small-center">{t.me.bandSmall}</p>
       </header>
 
       <NameForm initial={d.profile.displayName} onSaved={reload} />
@@ -44,6 +46,14 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
         </dl>
         <p class="muted small">{t.me.retention}</p>
         <a class="link" href="#/privacy">{t.me.privacy}</a>
+      </section>
+
+      <section class="card stack" aria-labelledby="me-feedback-title">
+        <h2 id="me-feedback-title" class="lbl">{t.me.feedbackTitle}</h2>
+        <p class="small">{t.me.feedbackBody}</p>
+        <a class="btn btn-link" href="#/feedback">
+          {t.me.feedbackButton}
+        </a>
       </section>
 
       <div class="me-links">

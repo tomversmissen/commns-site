@@ -86,12 +86,13 @@ export function App() {
   else if (route === "admin") screen = <AdminLoader refreshKey={refreshKey} />;
   else screen = <Placeholder />;
 
+  // Three tabs. Feedback lives under Ik (block at the bottom of Ik), so Ik stays active there.
   const tabs = [
     ["today", "#/", t.nav.today, 0],
     ["week", "#/week", t.nav.week, incoming],
-    ["feedback", "#/feedback", t.nav.feedback, 0],
     ["me", "#/me", t.nav.me, 0],
   ] as const;
+  const activeTab = route === "feedback" || route === "admin" || route === "privacy" ? "me" : route;
 
   return (
     <BackendContext.Provider value={backend ?? null}>
@@ -109,7 +110,7 @@ export function App() {
       {ready && (
         <nav class="tabs" aria-label="Hoofdmenu">
           {tabs.map(([r, href, label, badge]) => (
-            <a key={r} href={href} aria-current={route === r ? "page" : undefined}>
+            <a key={r} href={href} aria-current={activeTab === r ? "page" : undefined}>
               <span class="tab-label">
                 {label}
                 {badge > 0 && (

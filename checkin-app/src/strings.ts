@@ -300,7 +300,9 @@ export const t = {
 
   feedback: {
     title: "Feedback",
-    sub: "Waar loop je tegenaan, en wat kunnen we beter doen? Eén zin is genoeg, en je kunt zo vaak iets sturen als je wilt.",
+    statement: "Waar loop je tegenaan?",
+    back: "Terug naar Ik",
+    sub: "Wat kunnen we beter doen? Eén zin is genoeg, en je kunt zo vaak iets sturen als je wilt.",
     kindLabel: "Waar gaat het over?",
     kinds: { hard: "Dit vind ik moeilijk", missing: "Dit mis ik", more: "Hier wil ik meer van", less: "Hier wil ik minder van" },
     question: {
@@ -322,6 +324,11 @@ export const t = {
 
   me: {
     title: "Ik",
+    hello: (name: string) => `Hoi ${name}`,
+    bandSmall: "Je naam, je gegevens en je feedback",
+    feedbackTitle: "Feedback",
+    feedbackBody: "Loop je ergens tegenaan, mis je iets of wil je ergens meer van? Laat het weten, alleen commns leest het.",
+    feedbackButton: "Feedback geven",
     nameLabel: "Je naam in de app",
     nameHint: "Andere deelnemers zien alleen deze naam, nooit je e-mailadres.",
     save: "Opslaan",

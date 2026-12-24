@@ -127,33 +127,38 @@ main {
   position: fixed;
   inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: var(--c-bg);
-  border-top: 1px solid var(--c-line);
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--c-ink);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
 }
 .tabs a {
   display: grid;
   place-items: center;
-  min-height: 56px;
-  font-size: var(--fs-sm);
+  min-height: 60px;
+  font-size: 15px;
   font-weight: 400;
-  color: var(--c-muted);
+  color: var(--c-on-ink-muted);
   text-decoration: none;
   position: relative;
 }
-.tabs a[aria-current="page"] {
-  color: var(--c-ink);
+.tabs a:focus-visible {
+  outline-color: var(--c-on-ink);
+  outline-offset: -6px;
 }
+.tabs a[aria-current="page"] {
+  color: var(--c-paper);
+}
+/* Lime accent: a short bar above the active tab (lime only on near black). */
 .tabs a[aria-current="page"]::after {
   content: "";
   position: absolute;
   top: 0;
-  left: 30%;
-  right: 30%;
-  height: 2px;
-  background: var(--c-ink);
+  left: 50%;
+  width: 28px;
+  height: 3px;
+  transform: translateX(-50%);
+  background: var(--c-accent);
 }
 
 /* ---------- Today: line of the day and progress ---------- */
@@ -203,6 +208,32 @@ main {
   inset: 0 auto 0 0;
   background: var(--c-accent);
   transition: width var(--dur-slow) var(--ease);
+}
+.statement-band {
+  padding: var(--space-2) 0 var(--space-6);
+}
+.statement-band .statement {
+  margin-bottom: 0;
+}
+.band-small-center {
+  text-align: center;
+  text-wrap: balance;
+  margin-top: var(--space-3);
+}
+.band-back {
+  display: inline-block;
+  padding: var(--space-2) 0;
+  font-size: var(--fs-sm);
+  color: var(--c-on-ink-muted);
+  text-decoration: none;
+}
+.band-back:hover {
+  color: var(--c-on-ink);
+}
+.btn-link {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
 }
 .band-small {
   margin: 10px 0 0;
@@ -896,20 +927,10 @@ main {
   height: 18px;
   padding: 0 5px;
   border-radius: var(--radius-pill);
-  background: var(--c-ink);
-  color: var(--c-on-ink);
+  background: var(--c-accent);
+  color: var(--c-ink);
   font-size: 12px;
   font-weight: 400;
-}
-.tabs a[aria-current="page"] .badge {
-  background: var(--c-on-ink);
-  color: var(--c-ink);
-}
-@media (max-width: 719px) {
-  .tabs a[aria-current="page"] .badge {
-    background: var(--c-ink);
-    color: var(--c-on-ink);
-  }
 }
 
 /* ---------- Week ---------- */

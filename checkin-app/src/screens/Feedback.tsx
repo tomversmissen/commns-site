@@ -25,9 +25,14 @@ export function Feedback({ refreshKey }: { refreshKey: number }) {
 
   return (
     <div class="screen" aria-busy={data.status === "loading"}>
-      <header class="page-head band">
-        <h1 class="disp page-title">{t.feedback.title}</h1>
-        {!archived && <p class="page-sub">{t.feedback.sub}</p>}
+      <header class="band statement-band">
+        <a class="band-back" href="#/me">
+          <span aria-hidden="true">← </span>
+          {t.feedback.back}
+        </a>
+        <h1 class="sr-only">{t.feedback.title}</h1>
+        <p class="statement">{t.feedback.statement}</p>
+        {!archived && <p class="band-small band-small-center">{t.feedback.sub}</p>}
       </header>
 
       {archived ? <p class="state-text">{t.feedback.closed}</p> : <FeedbackForm onSent={reload} />}
