@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<meta name="theme-color" content="#7A6D5B">
+<title>commns · Early access</title>
+<meta name="description" content="Zet je op de early access-lijst van commns en bestel 24 uur eerder dan iedereen.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="commns">
+<meta property="og:url" content="https://www.commns.nl/early-access/">
+<meta property="og:title" content="commns · Early access">
+<meta property="og:description" content="De eerste batch is klein. Zet je op de lijst en bestel 24 uur eerder.">
+<meta property="og:image" content="https://www.commns.nl/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Het commns-logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.commns.nl/img/og-image.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Source Serif 4";src:url(/fonts/source-serif-4-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+/* Brand: commns.nl huisstijl. olive #606B2B, lime #EAF173, grey #E4E3E0, ink #161616, taupe #7A6D5B→#ADA694. Helvetica LT Pro + Source Serif 4. */
+:root{color-scheme:light;
+ --olive:#606B2B;--grey:#E4E3E0;--ink:#161616;--white:#fff;--muted:#5f5d59;--line:#cfcdc8;
+ --taupe:linear-gradient(135deg,#7A6D5B 0%,#ADA694 100%);
+ --sans:"Helvetica LT Pro","Helvetica Neue LT Pro","Helvetica Neue",Helvetica,Arial,sans-serif;
+ --serif:"Source Serif 4","Source Serif Pro",Georgia,serif;
+ --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ --im:linear-gradient(180deg,#3d9bff 0%,#0a7cff 100%);--top:44px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--taupe);color:var(--ink);font:400 17px/1.45 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;background:var(--grain);opacity:.12;mix-blend-mode:overlay;pointer-events:none}
+.wordmark{display:block;aspect-ratio:3688/684;background:currentColor;-webkit-mask:url(/img/wordmark.svg) center/contain no-repeat;mask:url(/img/wordmark.svg) center/contain no-repeat}
+.page{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(32px,6vw,96px);align-items:center;max-width:1180px;margin:0 auto;padding:40px max(5vw,24px);position:relative;z-index:1}
+.side{color:var(--white)}
+.side .wordmark{width:min(100%,520px);margin-bottom:30px}
+.side .soft{font:400 clamp(22px,2.4vw,30px)/1.3 var(--serif);max-width:26ch;margin:0 0 26px}
+.tags{display:flex;flex-wrap:wrap;gap:10px 28px;font:400 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.06em;margin:0;padding:0;list-style:none}
+.tags li::after{content:" +"}
+.side .legal{margin-top:40px;font-size:13px;opacity:.85}
+.side .legal a{color:inherit}
+.phone{width:375px;border-radius:50px;background:#111;padding:11px;box-shadow:0 30px 70px rgba(22,22,22,.28)}
+.scr{border-radius:40px;overflow:hidden;background:var(--white);height:min(760px,calc(100vh - 80px));min-height:600px;display:flex;flex-direction:column;position:relative;font-family:var(--sans)}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:15px 30px 4px;font:600 15px var(--sans);flex:none;height:var(--top)}
+.sb .ic{display:flex;gap:5px;align-items:center}
+.sb .bat{display:inline-block;width:25px;height:12px;border:1.5px solid var(--ink);border-radius:4px;position:relative;opacity:.9}
+.sb .bat::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:var(--ink);border-radius:1.5px}
+.sb .sig{display:flex;gap:1.5px;align-items:flex-end;height:11px}.sb .sig b{width:3px;background:var(--ink);border-radius:1px}
+@media(max-width:760px){
+ body{background:var(--white)}body::after{display:none}
+ .page{display:block;padding:0;min-height:0}
+ .side{display:none}
+ .phone{width:100%;border-radius:0;padding:0;background:none;box-shadow:none}
+ .scr{border-radius:0;height:100vh;height:100dvh;min-height:0}
+ .sb{display:none}
+ :root{--top:0px}
+ .hd{padding-top:max(8px,env(safe-area-inset-top))!important}
+ .cp{padding-bottom:max(14px,env(safe-area-inset-bottom))!important}
+}
+.hd{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:start;padding:4px 10px 8px;background:rgba(247,247,247,.96);border-bottom:.5px solid #d1d1d6;position:relative}
+.hd .back{color:#0a7cff;font-size:40px;line-height:1;padding:6px 0 0 4px;font-weight:300;text-decoration:none}
+.hd .who{display:grid;justify-items:center;gap:3px}
+.grp{position:relative;width:58px;height:48px}
+.grp img{position:absolute;width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #f7f7f7}
+.grp img:first-child{left:2px;top:0}.grp img:last-child{right:2px;bottom:0}
+.hd .nm{font:400 12px var(--sans);color:var(--ink);display:flex;align-items:center;gap:3px}
+.hd .nm::after{content:"›";color:#8e8e93;font-size:14px}
+.hd .vid{justify-self:end;background:none;border:0;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:start end;padding:16px 10px 0 0}
+.hd .vid i{display:block;width:22px;height:15px;border:2px solid #0a7cff;border-radius:4px;position:relative}
+.hd .vid i::after{content:"";position:absolute;right:-8px;top:2px;border:5px solid transparent;border-left:0;border-right:6px solid #0a7cff}
+.lst{grid-column:1/-1;text-align:center;font:400 12px/1.3 var(--sans);color:#8e8e93;margin-top:3px;font-variant-numeric:tabular-nums;min-height:16px}
+.lst .num{color:var(--ink);font-weight:600;display:inline-block}
+.lst .num.bump{animation:bp .6s ease}
+@keyframes bp{30%{transform:translateY(-2px);color:#0a7cff}}
+.bar{position:absolute;left:0;right:0;bottom:-.5px;height:3px}
+.bar i{display:block;height:100%;width:0;background:#0a7cff;border-radius:0 2px 2px 0;transition:width .8s ease}
+.msgs{flex:1;overflow-y:auto;padding:10px 12px 8px;display:flex;flex-direction:column;gap:2px;scrollbar-width:none;overscroll-behavior:contain}
+.msgs::-webkit-scrollbar{display:none}
+.ts{align-self:center;text-align:center;font:400 11.5px var(--sans);color:#8e8e93;margin:6px 0 8px}
+.ts b{font-weight:600}
+.sys{align-self:center;text-align:center;font:400 11.5px/1.35 var(--sans);color:#8e8e93;max-width:86%;margin:4px 0 10px}
+.sys a{color:#8e8e93}
+.b{font:400 16px/1.3 var(--sans);padding:7px 12px 8px;border-radius:18px;max-width:78%;animation:pop .35s cubic-bezier(.2,.9,.3,1.2);overflow-wrap:anywhere}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.92)}}
+.b.them{align-self:flex-start;background:#e9e9eb;color:#000;transform-origin:0 100%}
+.b.me{align-self:flex-end;background:var(--im);color:#fff;transform-origin:100% 100%}
+.b.them.end{border-bottom-left-radius:5px;margin-bottom:8px}
+.b.me.end{border-bottom-right-radius:5px;margin-bottom:8px}
+.dl{align-self:flex-end;font:600 11px var(--sans);color:#8e8e93;margin:-4px 4px 6px}
+.typ{align-self:flex-start;background:#e9e9eb;border-radius:18px;padding:11px 13px;display:flex;gap:4px;margin-bottom:8px}
+.typ span{width:7px;height:7px;border-radius:50%;background:#99999e;animation:ty 1s infinite}
+.typ span:nth-child(2){animation-delay:.15s}.typ span:nth-child(3){animation-delay:.3s}
+@keyframes ty{50%{opacity:.35}}
+.qr{flex:none;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:0 12px 8px}
+.qr:empty{display:none}
+.qr button{font:400 15px/1.2 var(--sans);padding:8px 14px;border-radius:18px;border:1px solid #0a7cff;background:var(--white);color:#0a7cff;cursor:pointer;min-height:40px;text-align:left;max-width:100%}
+.qr button.sk{border-color:#c7c7cc;color:#8e8e93}
+.qr.col{flex-direction:column;align-items:flex-end}
+.cp{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px 24px;background:var(--white)}
+.cp .plus{width:34px;height:34px;border-radius:50%;background:#e9e9eb;color:#8e8e93;display:grid;place-items:center;font-size:22px;flex:none}
+.cp form{flex:1;display:flex;align-items:center;border:1px solid #c7c7cc;border-radius:20px;padding:3px 3px 3px 14px;min-height:38px}
+.cp input{flex:1;border:0;outline:0;font:16px var(--sans);background:transparent;color:var(--ink);padding:5px 0;min-width:0}
+.cp input:disabled::placeholder{color:#c7c7cc}
+.cp button{width:30px;height:30px;border-radius:50%;border:0;background:#0a7cff;color:#fff;font:700 17px/1 var(--sans);cursor:pointer;flex:none;display:grid;place-items:center}
+.cp button:disabled{background:#c7c7cc;cursor:default}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.cv{flex:1;display:flex;flex-direction:column;min-height:0;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .45s}
+.cv.out{transform:translateX(-30%);opacity:0}
+.p2{position:absolute;inset:var(--top) 0 0;background:var(--white);overflow-y:auto;scrollbar-width:none;padding:8px 20px 28px;animation:slin .45s cubic-bezier(.4,0,.2,1)}
+@media(max-width:760px){.p2{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(28px,env(safe-area-inset-bottom))}}
+.p2::-webkit-scrollbar{display:none}
+@keyframes slin{from{transform:translateX(100%)}}
+.p2 .top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 22px}
+.p2 .top .wordmark{width:92px;color:var(--ink)}
+.p2 .top .no{font:400 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--olive)}
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.prog i{height:3px;background:var(--grey);border-radius:2px}.prog i.on{background:var(--olive)}
+.stepn{font:400 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:12px}
+.sh{font:400 32px/.92 var(--sans);letter-spacing:-.02em;margin:0 0 10px}
+.ss{color:var(--muted);margin:0 0 18px;font-size:15.5px}
+.q{margin-top:18px}
+.ql{display:block;font-size:15px;margin-bottom:8px}.ql .o{color:#8f8b84}
+.fl{display:grid;gap:6px;margin-top:16px}
+.fl label{font-size:15px}
+.fl input,.fl textarea{font:16px/1.35 var(--sans);padding:13px 14px;border:1.5px solid transparent;border-radius:4px;background:var(--grey);color:var(--ink);width:100%;min-height:50px}
+.fl input:focus,.fl textarea:focus{outline:none;border-color:var(--ink);background:var(--white)}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch button{font:400 15px/1.2 var(--sans);padding:0 16px;border:1.5px solid var(--grey);border-radius:999px;background:var(--white);color:var(--ink);cursor:pointer;min-height:44px}
+.ch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--grey)}
+.ch.col{flex-direction:column;align-items:stretch}.ch.col button{border-radius:6px;padding:12px 14px;text-align:left}
+.btn{appearance:none;border:0;border-radius:999px;width:100%;min-height:56px;background:var(--ink);color:var(--grey);font:400 17px/1 var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.wa{background:#1f8f4e;color:var(--white);margin-top:22px}
+.bk{appearance:none;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;min-height:56px;padding:0 22px;font:400 17px var(--sans);cursor:pointer}
+.nv{display:flex;gap:8px;margin-top:24px}
+.done .tag{font:400 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--olive);display:block;margin:30px 0 12px}
+.oth{margin-top:8px;width:100%;font:16px/1.3 var(--sans);padding:12px 14px;border:1.5px solid var(--ink);border-radius:6px;background:var(--white);color:var(--ink);min-height:48px}
+.oth:focus{outline:2px solid var(--olive);outline-offset:1px}
+.er{color:#b3261e;font-size:14px;margin:14px 0 0}
+.er:empty{display:none}
+.wl{list-style:none;padding:0;margin:0 0 6px;border-top:1.5px solid var(--ink)}
+.wl li{padding:11px 0 11px 24px;border-bottom:1px solid var(--line);position:relative;font-size:15.5px}
+.wl li::before{content:"+";position:absolute;left:0;color:var(--olive)}
+.pl{display:block;text-align:center;margin-top:22px;font-size:13px;color:var(--muted)}
+.pl a{color:inherit}
+.ft{position:absolute;inset:0;z-index:5;background:#000;color:#fff;overflow:hidden;animation:ftin .35s ease}
+@keyframes ftin{from{opacity:0;transform:scale(1.04)}}
+.ft video,.ftbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ftbg{filter:blur(22px) brightness(.55);transform:scale(1.15)}
+.ft video{opacity:0;transition:opacity .4s}
+.ft.live video{opacity:1}
+.fttop{position:absolute;top:max(44px,env(safe-area-inset-top));left:0;right:0;display:grid;justify-items:center;gap:2px;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.ftn{font:500 26px/1.1 var(--sans);letter-spacing:-.01em}
+.ftt{font:400 14px var(--sans);opacity:.85;font-variant-numeric:tabular-nums}
+.ftring{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%)}
+.ftring img{width:110px;height:110px;border-radius:50%;object-fit:cover;animation:ring 1.4s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}70%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
+.ft.live .ftring{display:none}
+.ftbar{position:absolute;left:14px;right:14px;bottom:max(26px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center;padding:14px 10px;border-radius:30px;background:rgba(60,60,60,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.fb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;border:0;padding:0}
+.fb.end{background:#ff3b30;cursor:pointer}
+.fb i{display:block;position:relative}
+.i-end{width:26px;height:10px;border:3px solid #fff;border-bottom:0;border-radius:14px 14px 0 0}
+.i-cam{width:22px;height:15px;border:2px solid #fff;border-radius:4px}
+.i-cam::after{content:"";position:absolute;right:-8px;top:2px;border:5px solid transparent;border-left:0;border-right:6px solid #fff}
+.i-mic{width:10px;height:17px;border:2px solid #fff;border-radius:6px}
+.i-mic::after{content:"";position:absolute;left:-6px;right:-6px;top:8px;height:9px;border:2px solid #fff;border-top:0;border-radius:0 0 10px 10px}
+.i-spk{width:9px;height:10px;background:#fff;clip-path:polygon(0 25%,45% 25%,100% 0,100% 100%,45% 75%,0 75%)}
+.ft.ended .ftt{color:#ff6961}
+:focus-visible{outline:2px solid var(--olive);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+ <div class="side">
+  <a href="/" aria-label="commns home" style="color:inherit"><span class="wordmark" role="img" aria-label="commns"></span></a>
+  <p class="soft">De eerste batch is klein. Zet je op de lijst en bestel 24 uur eerder dan iedereen.</p>
+  <ul class="tags"><li>Early access</li><li>Electrolytes</li><li>Community</li></ul>
+  <p class="legal">Lees hoe we met je gegevens omgaan in onze <a href="/privacy/">privacyverklaring</a>.</p>
+ </div>
+ <div class="phone"><div class="scr" id="scr">
+  <div class="sb" aria-hidden="true"><span id="clk"></span><span class="ic"><span class="sig"><b style="height:4px"></b><b style="height:6px"></b><b style="height:8px"></b><b style="height:11px"></b></span><span class="bat"></span></span></div>
+  <div class="cv" id="cv">
+   <div class="hd"><a class="back" href="/" aria-label="Naar commns.nl">‹</a><div class="who"><span class="grp"><img src="/img/founder-2.jpg" alt="Steffen"><img src="/img/founder-1.jpg" alt="Tom"></span><span class="nm">Steffen &amp; Tom (commns)</span></div><button type="button" class="vid" id="call" aria-label="FaceTime-gesprek met Steffen"><i></i></button><div class="lst" aria-live="polite"><span class="num" id="n"></span><span id="lt"></span><span id="gl"></span></div><div class="bar" id="br"><i id="bi"></i></div></div>
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <div class="qr" id="qr"></div>
+   <div class="cp"><span class="plus" aria-hidden="true">+</span><form id="cf" novalidate><input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true"><input id="ci" placeholder="iMessage" autocomplete="off" aria-label="Je antwoord" disabled><button id="cs" type="submit" aria-label="Verstuur" disabled>↑</button></form></div>
+  </div>
+  <div class="p2" id="p2" hidden></div>
+  <div class="ft" id="ft" hidden>
+   <img class="ftbg" src="media/facetime-steffen.jpg" alt="">
+   <video id="fv" src="media/facetime-steffen.mp4" poster="media/facetime-steffen.jpg" playsinline preload="metadata"></video>
+   <div class="fttop"><span class="ftn">Steffen</span><span class="ftt" id="ftt">FaceTime-video…</span></div>
+   <div class="ftring"><img src="/img/founder-2.jpg" alt=""></div>
+   <div class="ftbar"><span class="fb" aria-hidden="true"><i class="i-spk"></i></span><span class="fb" aria-hidden="true"><i class="i-cam"></i></span><span class="fb" aria-hidden="true"><i class="i-mic"></i></span><button type="button" class="fb end" id="hang" aria-label="Ophangen"><i class="i-end"></i></button></div>
+  </div>
+ </div></div>
+</div>
+
+<script>
+{
+/* Apps Script web-app (apart project "commns wachtlijst"). Leeg = voorbeeldmodus: er wordt niets opgeslagen. */
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbwxAtZbhJ5kuUzEkA3ySP1dvvemnADP3WVf1GkmmNidw3DfVbeZ6oxDE6M5iWWszOgLqg/exec";
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=x=>x.toLocaleString("nl-NL");
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const desk=()=>matchMedia("(hover:hover)").matches;
+
+/* LAUNCHED = true: aanmeldingen worden echt opgeslagen. Op false staat de pagina in demomodus (echte teller, niets opgeslagen, ?live=1 voor een echte test). */
+const LAUNCHED = true;
+/* ---------- server ---------- */
+const PREVIEW=!ENDPOINT;
+const DEMO=!PREVIEW&&!LAUNCHED&&!new URLSearchParams(location.search).has("live");
+let fake=1284;
+async function api(body){
+ if(PREVIEW){await wait(600);if(body.a==="join")return{ok:true,number:++fake,token:"preview",wa:""};return{ok:true}}
+ if(DEMO){await wait(600);if(body.a==="join")return{ok:true,number:(n||0)+1,token:"demo",wa:""};return{ok:true}}
+ const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
+ return r.json();
+}
+async function getCount(){
+ if(PREVIEW)return fake;
+ const r=await fetch(ENDPOINT+"?a=count",{cache:"no-store"});const j=await r.json();
+ if(!j.ok)throw new Error("count");return j.count;
+}
+/* Zelfde communitylink als op de homepage; vangnet als het Apps Script geen link teruggeeft. */
+const WA_COMMUNITY = "https://chat.whatsapp.com/LUckuDMS28V69lldGxpl4W";
+const src=(()=>{const u=new URL(location.href),k=["utm_source","utm_medium","utm_campaign","ref"].filter(x=>u.searchParams.get(x)).map(x=>`${x}=${u.searchParams.get(x)}`);return(u.pathname+(k.length?"?"+k.join("&"):"")).slice(0,200)})();
+
+/* ---------- echte tijd ---------- */
+const hm=()=>new Date().toLocaleTimeString("nl-NL",{hour:"numeric",minute:"2-digit"});
+$("clk").textContent=hm();setInterval(()=>$("clk").textContent=hm(),15000);
+
+/* ---------- teller: aantal + volgende mijlpaal (variant B) ---------- */
+let n=null;
+const ms=[500,1000,1500,2500,5000,8000,10000,15000,20000];
+function goal(){
+ if(n==null)return;
+ const nx=ms.find(m=>m>n),pv=[0,...ms].filter(m=>m<=n).pop();
+ if(!nx){$("gl").textContent="";$("bi").style.width="100%";return}
+ $("gl").textContent=` · nog ${fmt(nx-n)} tot ${fmt(nx)}`;$("bi").style.width=Math.round((n-pv)/(nx-pv)*100)+"%";
+}
+function setCount(to){
+ to=Math.max(0,Math.round(to));
+ if(n==null){n=to;$("n").textContent=fmt(n);$("lt").textContent=" op de lijst";goal();return}
+ if(to<=n)return;
+ const from=n,el=$("n"),t0=performance.now();n=to;
+ const st=t=>{const p=Math.max(0,Math.min(1,(t-t0)/700));el.textContent=fmt(Math.round(from+(to-from)*(1-(1-p)**3)));if(p<1)requestAnimationFrame(st)};
+ requestAnimationFrame(st);el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump");goal();
+}
+async function poll(){
+ if(!document.hidden){try{setCount(await getCount())}catch(e){}}
+ setTimeout(poll,PREVIEW?7000:8000);
+}
+if(PREVIEW)setTimeout(function tick(){fake+=1;setTimeout(tick,6000+Math.random()*6000)},6000);
+poll();
+
+/* ---------- chat ---------- */
+const box=$("msgs"),qr=$("qr"),ci=$("ci"),cs=$("cs");
+const A={};
+const down=()=>{box.scrollTop=box.scrollHeight};
+function bubble(html,who){
+ if(who==="me")box.querySelectorAll(".dl").forEach(x=>x.remove());
+ const prev=box.lastElementChild;
+ if(prev&&prev.classList.contains(who)&&prev.classList.contains("end"))prev.classList.remove("end");
+ const d=document.createElement("div");d.className=`b ${who} end`;d.innerHTML=html;box.append(d);
+ if(who==="me"){const s=document.createElement("span");s.className="dl";s.textContent="Afgeleverd";box.append(s)}
+ down();return d;
+}
+function sys(html){const d=document.createElement("p");d.className="sys";d.innerHTML=html;box.append(d);down()}
+async function typing(ms){
+ if(still)return;
+ const t=document.createElement("div");t.className="typ";t.setAttribute("aria-hidden","true");t.innerHTML="<span></span><span></span><span></span>";
+ box.append(t);down();await wait(ms);t.remove();
+}
+async function say(...lines){for(const l of lines){await typing(500+Math.min(l.length*14,1100));bubble(l,"them");await wait(still?0:250)}}
+function ask({type="text",ph="iMessage",opts,check,norm,ac}){
+ return new Promise(res=>{
+  qr.innerHTML="";qr.className="qr";ci.value="";
+  const done=(val,label)=>{qr.innerHTML="";qr.onclick=null;ci.disabled=true;cs.disabled=true;ci.placeholder="iMessage";$("cf").onsubmit=e=>e.preventDefault();if(label)bubble(esc(label),"me");res(val)};
+  if(opts){
+   ci.disabled=true;ci.placeholder="Kies hierboven";
+   qr.innerHTML=opts.map((o,i)=>`<button type="button" data-i="${i}">${esc(o)}</button>`).join("");
+   qr.onclick=e=>{const b=e.target.closest("button");if(b)done(opts[b.dataset.i],opts[b.dataset.i])};
+   return;
+  }
+  ci.disabled=false;ci.type=type;ci.placeholder=ph;ci.autocomplete=ac||"off";ci.inputMode=type==="tel"?"tel":type==="email"?"email":"text";
+  ci.oninput=()=>{cs.disabled=!ci.value.trim()};
+  $("cf").onsubmit=async e=>{e.preventDefault();const val=ci.value.trim();if(!val)return;
+   const bad=check&&check(val);
+   if(!bad)return done(norm?norm(val):val,val);
+   bubble(esc(val),"me");ci.value="";cs.disabled=true;ci.disabled=true;qr.innerHTML="";
+   await say(...[].concat(bad.msg));
+   ci.disabled=false;
+   if(bad.fix){
+    qr.className="qr col";
+    qr.innerHTML=`<button type="button" data-f>${esc(bad.fix)}</button><button type="button" class="sk" data-k>Nee, het klopt zo</button>`;
+    qr.onclick=e=>{const b=e.target.closest("button");if(!b)return;if("f" in b.dataset)done(bad.fix,bad.fix);else done(val,"Nee, het klopt zo")};
+   }else if(desk())ci.focus({preventScroll:true});
+  };
+  if(desk())ci.focus({preventScroll:true});
+ });
+}
+/* e-mail: geldige vorm, plus een check op typfouten in bekende domeinen */
+const DOM=["gmail.com","hotmail.com","hotmail.nl","outlook.com","outlook.nl","live.nl","live.com","icloud.com","me.com","yahoo.com","ziggo.nl","kpnmail.nl","planet.nl","xs4all.nl","telenet.be","skynet.be","proton.me","protonmail.com"];
+const FIX={"gmail.nl":"gmail.com","gmail.co":"gmail.com","gmail.be":"gmail.com","googlemail.nl":"googlemail.com","hotmail.co":"hotmail.com","icloud.nl":"icloud.com"};
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+const MAILMSG="Hé, volgens mij is dit niet het juiste e-mailadres. Kijk je het nog even na?";
+function okMail(v){
+ const m=v.toLowerCase().replace(/\s+$/,"");
+ if(/\s/.test(m)||!/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(m)||/\.\.|@\.|\.@|^\./.test(m))return{msg:MAILMSG};
+ const[u,d]=m.split("@");
+ if(DOM.includes(d))return null;
+ let best=FIX[d]||null;
+ if(!best){let k=3;for(const x of DOM){const l=lev(d,x);if(l<k){k=l;best=x}}}
+ if(best&&best!==d)return{msg:["Hé, volgens mij klopt dit e-mailadres niet helemaal.",`Bedoel je ${u}@${best}?`],fix:`${u}@${best}`};
+ return null;
+}
+/* telefoon: Nederlandse 06- of Belgische 04-nummers, ook met +31/+32 */
+function telDigits(v){let t=v.replace(/[\s\-().]/g,"");if(t.startsWith("00"))t="+"+t.slice(2);return t}
+function normTel(v){const t=telDigits(v);if(t.startsWith("+"))return t;return(t.startsWith("04")?"+32":"+31")+t.slice(1)}
+function okTel(v){
+ const t=telDigits(v);
+ if(/[^\d+]/.test(t))return{msg:"Hé, dat lijkt geen telefoonnummer. Kun je je 06-nummer sturen? Bijvoorbeeld 06 12345678."};
+ if(/^06\d{8}$|^04\d{8}$|^\+316\d{8}$|^\+324\d{8}$/.test(t))return null;
+ const local=t.replace(/^\+31/,"0").replace(/^\+32/,"0");
+ if(/^0[64]/.test(local)){
+  if(local.length<10)return{msg:"Hé, volgens mij zijn dat te weinig cijfers. Een 06-nummer heeft 10 cijfers, zoals 06 12345678. Kijk je het nog even na?"};
+  return{msg:"Hé, volgens mij zijn dat te veel cijfers. Een 06-nummer heeft 10 cijfers, zoals 06 12345678. Kijk je het nog even na?"};
+ }
+ return{msg:"Hé, volgens mij is dit geen 06-nummer. Kijk je het nog even na? Bijvoorbeeld 06 12345678."};
+}
+async function join(){
+ for(;;){
+  await typing(700);
+  let r=null;
+  try{r=await api({a:"join",email:A.email,tel:A.tel,consent:true,src,hp:$("hp").value})}catch(e){}
+  if(r&&r.ok)return r;
+  if(r&&r.error==="email"){await say(MAILMSG);A.email=await ask({type:"email",ph:"naam@email.nl",check:okMail,ac:"email"});continue}
+  if(r&&r.error==="tel"){await say("Hé, dat 06-nummer klopt niet helemaal. Kijk je het nog even na?");A.tel=await ask({type:"tel",ph:"06 12345678",check:okTel,norm:normTel,ac:"tel"});continue}
+  await say("Hmm, dat ging niet goed aan onze kant. Probeer je het nog een keer?");
+  await ask({opts:["Opnieuw proberen"]});
+ }
+}
+async function chat(){
+ box.insertAdjacentHTML("beforeend",`<span class="ts"><b>iMessage</b><br>Vandaag ${hm()}</span>`);
+ await say("Yo! Leuk dat je op de commns-wachtlijst wil 🙌","De eerste batch is klein. Wie op de lijst staat, kan bestellen vóór het uitverkocht is.","Wat is je e-mailadres?");
+ A.email=await ask({type:"email",ph:"naam@email.nl",check:okMail,ac:"email"});
+ await say("Top. En je 06-nummer?");
+ A.tel=await ask({type:"tel",ph:"06 12345678",check:okTel,norm:normTel,ac:"tel"});
+ await say("Mogen we je mailen en appen over early access, de launch en events van commns?");
+ sys('Afmelden kan altijd, via de link in elke mail of door "stop" te appen. Lees meer in onze <a href="/privacy/" target="_blank" rel="noopener">privacyverklaring</a>.');
+ await ask({opts:["Ja, akkoord"]});
+ const r=await join();
+ A.no=r.number;A.token=r.token;A.wa=r.wa||WA_COMMUNITY;
+ setCount(Math.max(n||0,r.number));
+ await say(`Je staat erop! Je bent nummer #${fmt(r.number)} 🎉`);
+ await wait(1800);
+ $("cv").classList.add("out");await wait(250);
+ $("cv").hidden=true;$("p2").hidden=false;show(0);
+}
+
+/* ---------- pagina 2: de vragen van commns.nl, allemaal verplicht ---------- */
+const O={
+ age:["Onder 22","22–28","29–35","35+"],
+ situation:["Ik train meer en drink minder, maar mijn omgeving beweegt niet mee","Ik bouw aan mijn bedrijf of carrière en mis mensen met dezelfde drive","Ik heb een fijne groep, maar zoek meer mensen met dezelfde waarden","Ik ben net bezig met een nieuwe levensstijl","Iets anders"],
+ challenges:["Weinig mensen om mee te trainen","Mijn sociale leven draait nog om uitgaan en drinken","Motivatie volhouden in mijn eentje","Weinig mensen met dezelfde ambitie om me heen","Ik weet niet waar ik zulke mensen vind","Balans tussen werk, training en sociaal leven","Iets anders"],
+ helps:["Samen trainen: runs, Hyrox, sessies","Sociale events zonder dat alles om alcohol draait","Een groep om kennis en ervaringen te delen","Samen doelen stellen en elkaar scherp houden","Producten die bij deze levensstijl passen","Iets anders"],
+ training:["Hardlopen","Hyrox","Kracht","Van alles"],
+ frequency:["1–2×","3–4×","5×+"]
+};
+const OTHER="Iets anders";
+const P2={challenges:[],helps:[],training:[],other:{}};
+const chips=(k,multi,col)=>{const sel=[].concat(P2[k]||[]);
+ return `<div class="ch${col?" col":""}" data-k="${k}"${multi?" data-m":""} role="group">${O[k].map(o=>`<button type="button" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join("")}</div>`+
+ (O[k].includes(OTHER)?`<input class="oth" data-o="${k}" aria-label="Iets anders, namelijk" placeholder="Vertel kort wat je bedoelt…" value="${esc(P2.other[k]||"")}"${sel.includes(OTHER)?"":" hidden"}>`:"")};
+const q=(t,html,opt)=>`<div class="q"><span class="ql">${t}${opt?' <span class="o">(kies wat past)</span>':""}</span>${html}</div>`;
+const prog=i=>`<div class="prog">${[0,1,2].map(j=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div><span class="stepn">Vraag ${i+1} van 3</span>`;
+const top=()=>`<div class="top"><span class="wordmark" role="img" aria-label="commns"></span><span class="no">#${fmt(A.no)}</span></div>`;
+const err='<p class="er" id="er" role="alert"></p>';
+const P=[
+ ()=>`${top()}${prog(0)}<h1 class="sh">Wie ben je?</h1><p class="ss">Je staat op de lijst. Vertel ons nog iets meer, dan bouwen we wat echt bij je past.</p>
+  <div class="fl"><label for="fn">Voornaam</label><input id="fn" type="text" autocomplete="given-name" maxlength="60" value="${esc(P2.fn||"")}"></div>
+  <div class="fl"><label for="ct">Woonplaats</label><input id="ct" type="text" autocomplete="address-level2" maxlength="80" value="${esc(P2.ct||"")}"></div>
+  ${q("Leeftijd",chips("age"))}${err}
+  <div class="nv"><button type="button" class="btn" data-go="1">Volgende</button></div>`,
+ ()=>`${top()}${prog(1)}<h1 class="sh">Waar sta je nu?</h1><p class="ss">Er is geen goed of fout.</p>
+  ${q("Wat past het best bij jouw situatie?",chips("situation",0,1))}${q("Waar loop je tegenaan?",chips("challenges",1,1),1)}${err}
+  <div class="nv"><button type="button" class="bk" data-go="0">Terug</button><button type="button" class="btn" data-go="2">Volgende</button></div>`,
+ ()=>`${top()}${prog(2)}<h1 class="sh">Wat zou helpen?</h1><p class="ss">Laatste stap.</p>
+  ${q("Waar heb je het meest aan?",chips("helps",1,1),1)}${q("Hoe train je?",chips("training",1),1)}${q("Hoe vaak per week?",chips("frequency"))}
+  <div class="fl"><label for="open">Wat zou commns voor jou de moeite waard maken?</label><textarea id="open" rows="3" maxlength="1000">${esc(P2.open||"")}</textarea></div>${err}
+  <div class="nv"><button type="button" class="bk" data-go="1">Terug</button><button type="button" class="btn" data-go="3">Afronden</button></div>`,
+ ()=>`${top()}<div class="done"><span class="tag">Je bent erbij</span><h1 class="sh">Welkom, ${esc(P2.fn||"")}.</h1>
+  <p class="ss">Nog één ding: kom erbij in onze WhatsApp-community. Daar zitten de mensen die net zo in het leven staan als jij.</p>
+  <ul class="wl"><li>Vind gelijkgestemden, ook bij jou in de buurt</li><li>Spreek af om samen te trainen</li><li>Ga mee naar runs, meetups en events</li><li>Zie als eerste hoe commns ontstaat, van smaak tot drop</li></ul>
+  ${A.wa?`<a class="btn wa" href="${esc(A.wa)}" target="_blank" rel="noopener">Join de WhatsApp-community</a>`:""}
+  <span class="pl"><a href="/privacy/">Privacyverklaring</a></span></div>`
+];
+const NEED=[
+ [["fn","Vul je voornaam in."],["ct","Vul je woonplaats in."],["age","Kies je leeftijd."]],
+ [["situation","Kies wat het best bij je situatie past."],["challenges","Kies minstens één ding waar je tegenaan loopt."]],
+ [["helps","Kies minstens één ding waar je het meest aan hebt."],["training","Kies hoe je traint."],["frequency","Kies hoe vaak je per week traint."],["open","Vertel kort wat commns voor jou de moeite waard maakt."]]
+];
+let cur=0;
+function save(){const g=i=>$(i)?$(i).value.trim():undefined;for(const k of["fn","ct","open"]){const v=g(k);if(v!==undefined)P2[k]=v}
+ document.querySelectorAll("#p2 .oth").forEach(x=>P2.other[x.dataset.o]=x.value.trim())}
+function missing(i){
+ for(const[k,m]of NEED[i]){const v=P2[k];if(!v||(Array.isArray(v)&&!v.length))return m;
+  if([].concat(v).includes(OTHER)&&!P2.other[k])return"Vertel kort wat je bij “Iets anders” bedoelt."}
+ return"";
+}
+function send(){
+ const p={fn:P2.fn,ct:P2.ct,age:P2.age,situation:P2.situation==="Iets anders"?"Iets anders":P2.situation,challenges:P2.challenges,helps:P2.helps,training:P2.training,frequency:P2.frequency,open:P2.open,other:{}};
+ for(const k of["situation","challenges","helps"])if([].concat(P2[k]||[]).includes(OTHER))p.other[k]=P2.other[k]||"";
+ api({a:"profile",email:A.email,token:A.token,p}).catch(()=>{});
+}
+function show(i){cur=i;$("p2").innerHTML=P[i]();$("p2").scrollTop=0;const h=$("p2").querySelector("h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+$("p2").addEventListener("click",e=>{
+ const g=e.target.closest("[data-go]");
+ if(g){save();const to=+g.dataset.go;
+  if(to>cur){const m=missing(cur);if(m){$("er").textContent=m;return}send()}
+  show(to);return}
+ const b=e.target.closest(".ch button");if(!b)return;const c=b.parentElement,k=c.dataset.k,o=b.textContent;
+ if("m" in c.dataset){const arr=P2[k]||(P2[k]=[]);const j=arr.indexOf(o);j<0?arr.push(o):arr.splice(j,1)}
+ else P2[k]=P2[k]===o?"":o;
+ c.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",[].concat(P2[k]||[]).includes(x.textContent)));
+ const oth=c.parentElement.querySelector(".oth");
+ if(oth){const on=[].concat(P2[k]||[]).includes(OTHER);oth.hidden=!on;if(on&&o===OTHER)oth.focus({preventScroll:false})}
+ if($("er"))$("er").textContent="";
+});
+$("p2").addEventListener("input",()=>{if($("er"))$("er").textContent=""});
+chat();
+
+/* ---------- easter egg: FaceTime met Steffen ---------- */
+{
+const ft=$("ft"),fv=$("fv"),tt=$("ftt");
+let tmr=null,t0=0,ring=null,open=false;
+const mmss=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,"0")}`;
+function close(){
+ if(!open)return;open=false;clearTimeout(ring);clearInterval(tmr);fv.pause();
+ ft.classList.add("ended");tt.textContent="Oproep beëindigd";
+ setTimeout(()=>{ft.hidden=true;ft.classList.remove("live","ended");$("call").focus({preventScroll:true});
+  if($("p2").hidden)bubble("Haha. Nu inschrijven 😉","them")},900);
+}
+$("call").addEventListener("click",()=>{
+ if(open)return;open=true;
+ ft.hidden=false;ft.classList.remove("live","ended");tt.textContent="FaceTime-video…";
+ fv.currentTime=0;fv.muted=false;
+ const p=fv.play();if(p)p.then(()=>fv.pause()).catch(()=>{fv.muted=true});
+ ring=setTimeout(()=>{if(!open)return;ft.classList.add("live");fv.currentTime=0;
+  fv.play().catch(()=>{fv.muted=true;fv.play().catch(()=>{})});
+  t0=Date.now();tt.textContent="0:00";tmr=setInterval(()=>{tt.textContent=mmss((Date.now()-t0)/1000);if((Date.now()-t0)/1000>(fv.duration||11.4)+1.5)close()},500);},2200);
+});
+fv.addEventListener("ended",close);
+$("hang").addEventListener("click",close);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&open)close()});
+}
+}
+</script>
+</body>
+</html>
