@@ -254,4 +254,4 @@ De app werkt met deze standaardwaarden. Alles staat als instelling in `challenge
 - `../supabase/`: migraties, tests-stub en de database-README.
 - `../.github/workflows/site.yml`: testen en publiceren.
 
-Lettertypen (Inter, Inter Tight en het commns-logo) worden zelf gehost.
+Lettertypen: de tekst gebruikt Helvetica Neue, Helvetica of Arial van het apparaat zelf (Helvetica LT Pro is het merklettertype, maar de weblicentie is nog niet geregeld, dus geen fontbestanden in deze repo). Alleen Source Serif 4 (OFL) voor de zin van de dag wordt zelf gehost. Het woordmerk en het beeldmerk zijn Sams vectoren in `src/assets/`, geen lettertype. Huisstijl: `commons-workspace/work/brand/huisstijl-web.md`, variant A.

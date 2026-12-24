@@ -57,7 +57,8 @@ export function ProgressHero({ p }: { p: Progress }) {
       <h1 id="today-title" class="sr-only">
         {t.nav.today}
       </h1>
-      <p class="statement" aria-label={inWindow && !p.labelAwarded ? `${t.dayLine(p.dayNo)}: ${statement}` : undefined}>
+      <p class={`statement${statement.length > 45 ? " statement-long" : ""}`}>
+        {inWindow && !p.labelAwarded && <span class="sr-only">{t.dayLine(p.dayNo)}: </span>}
         {statement}
       </p>
       <Runner day={day} total={p.totalDays} />

@@ -94,6 +94,10 @@ select {
   box-shadow: 0 0 0 100vmax var(--c-ink);
   clip-path: inset(0 -100vmax);
 }
+/* Let the header overlap the black area below by 1px, so no seam shows between them. */
+.top {
+  clip-path: inset(0 -100vmax -1px);
+}
 .top :focus-visible,
 .band :focus-visible {
   outline-color: var(--c-on-ink);
@@ -108,11 +112,15 @@ main {
 }
 .screen {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   padding-top: var(--space-6);
 }
 .screen:has(> .band:first-child) {
   padding-top: 0;
+}
+/* 20px between the black area and the first card (the grid gap is 16). */
+.screen > .band:first-child {
+  margin-bottom: 4px;
 }
 
 .tabs {
@@ -159,6 +167,12 @@ main {
   color: var(--c-paper);
   text-align: center;
   text-wrap: balance;
+}
+.statement-long {
+  font-size: 28px;
+}
+.statement-login span {
+  display: block;
 }
 .runner {
   position: relative;
@@ -245,9 +259,10 @@ main {
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
+  border: 1.5px solid var(--c-ink);
   border-radius: var(--radius-lg);
-  background: var(--c-ink);
-  color: var(--c-on-ink);
+  background: var(--c-paper);
+  color: var(--c-ink);
   text-decoration: none;
 }
 .notice b {
@@ -257,7 +272,7 @@ main {
 .notice-sub {
   display: block;
   font-size: var(--fs-sm);
-  color: var(--c-on-ink-muted);
+  color: var(--c-muted);
 }
 .notice-cta {
   flex: none;
@@ -271,7 +286,7 @@ main {
   flex-wrap: wrap;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--c-ink);
+  border: 1.5px solid var(--c-ink);
   border-radius: var(--radius-lg);
 }
 .prompt p {
@@ -463,6 +478,7 @@ main {
   min-height: 56px;
   background: var(--c-ink);
   color: var(--c-on-ink);
+  font-size: 17px;
   font-weight: 400;
   cursor: pointer;
   transition: opacity var(--dur-fast);
@@ -473,7 +489,7 @@ main {
 }
 .btn-ghost {
   appearance: none;
-  border: 1px solid var(--c-ink);
+  border: 1.5px solid var(--c-ink);
   border-radius: var(--radius-pill);
   background: transparent;
   min-height: 44px;
@@ -576,7 +592,7 @@ main {
   align-items: center;
 }
 .strip-head span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--c-muted);
   text-align: center;
 }
@@ -607,7 +623,8 @@ main {
   color: var(--c-muted);
 }
 .cell-missed-partial {
-  background: repeating-linear-gradient(135deg, var(--c-missed) 0 4px, var(--c-line) 4px 5px);
+  background: repeating-linear-gradient(135deg, var(--c-missed) 0 4px, var(--c-paper) 4px 6px);
+  color: var(--c-ink);
 }
 .cell-future {
   box-shadow: inset 0 0 0 1px var(--c-line);
@@ -625,23 +642,21 @@ main {
 .cell-workout::after {
   content: "";
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
+  left: 50%;
+  bottom: 3px;
+  width: 10px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px;
   background: currentColor;
 }
 .legend .cell-workout::after {
-  top: 50%;
-  right: 50%;
-  margin: -2px -2px 0 0;
   background: var(--c-ink);
 }
 .week-state {
   display: grid;
   gap: 2px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   padding-left: var(--space-2);
 }
@@ -879,7 +894,7 @@ main {
   border-radius: var(--radius-pill);
   background: var(--c-ink);
   color: var(--c-on-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 .tabs a[aria-current="page"] .badge {
@@ -919,7 +934,7 @@ main {
 }
 .weeks {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 .week-card {
   display: grid;
@@ -939,8 +954,8 @@ main {
 }
 .week-card-title {
   margin: 0;
-  font: 400 var(--fs-lg) / 1.2 var(--font-display);
-  letter-spacing: -0.015em;
+  font: 400 28px / 1.05 var(--font-display);
+  letter-spacing: var(--tracking-display);
 }
 .state-chip {
   flex: none;
@@ -1067,6 +1082,7 @@ main {
   gap: var(--space-2);
 }
 .kind-options .chip {
+  border: 1.5px solid var(--c-field);
   display: inline-flex;
   align-items: center;
   min-height: 44px;

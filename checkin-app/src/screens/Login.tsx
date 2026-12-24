@@ -163,7 +163,11 @@ function LoginBand() {
   return (
     <div class="band login-band">
       <span class="login-wordmark" role="img" aria-label="commns" dangerouslySetInnerHTML={{ __html: wordmark }} />
-      <p class="statement statement-login">{t.login.statement}</p>
+      <p class="statement statement-login">
+        {t.login.statement.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </p>
     </div>
   );
 }

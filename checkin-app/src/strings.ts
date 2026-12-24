@@ -148,7 +148,7 @@ export const t = {
     weekState: {
       none: "geen weekdoel",
       open: "open",
-      pending: "in afwachting",
+      pending: "wacht",
       met: "gehaald",
       unmet: "niet gehaald",
       future: "",
@@ -348,7 +348,8 @@ export const t = {
 
   login: {
     title: "Inloggen",
-    statement: "Nieuw jaar, zelfde jij, maar dan samen",
+    /** Two lines: break after the comma. */
+    statement: ["Nieuw jaar, zelfde jij,", "maar dan samen"],
     intro: "Log in met je e-mailadres. Je krijgt een mail met een inloglink. Een wachtwoord is niet nodig.",
     emailLabel: "E-mailadres",
     send: "Stuur inloglink",

@@ -158,6 +158,9 @@ function WeekCard({ week, isCurrent, claims, workouts, expiryHours, maxClaims, o
   const canClaim = isCurrent && week.state !== "met";
   const activeClaims = claims.filter((c) => c.status !== "expired" && c.status !== "declined" && c.status !== "admin_rejected");
   const limitReached = claims.length >= maxClaims;
+  const met = claims.find((c) => c.status === "confirmed" || c.status === "admin_approved");
+  // The confirmed person is already shown in the week data, so the list shows the others.
+  const listed = week.state === "future" ? claims : claims.filter((c) => c !== met);
 
   return (
     <article class={`card week-card week-card-${week.state}${isCurrent ? " week-card-current" : ""}`} aria-labelledby={`wk-${week.weekNo}`}>
@@ -181,14 +184,14 @@ function WeekCard({ week, isCurrent, claims, workouts, expiryHours, maxClaims, o
           )}
           <div>
             <dt class="lbl">{t.week.dataPeople}</dt>
-            <dd>{claims.find((c) => c.status === "confirmed" || c.status === "admin_approved")?.otherName ?? t.week.peopleNone}</dd>
+            <dd>{met?.otherName ?? t.week.peopleNone}</dd>
           </div>
         </dl>
       )}
 
-      {claims.length > 0 && (
+      {listed.length > 0 && (
         <ul class="claims">
-          {claims.map((c) => (
+          {listed.map((c) => (
             <li key={c.id} class={`claim claim-${c.status}`}>
               <span class="claim-name">{c.otherName}</span>
               <span class="claim-status">
