@@ -27,7 +27,7 @@ export function Feedback({ refreshKey }: { refreshKey: number }) {
     <div class="screen" aria-busy={data.status === "loading"}>
       <header class="band statement-band">
         <a class="band-back" href="#/me">
-          <span aria-hidden="true">← </span>
+          <span aria-hidden="true">←</span>
           {t.feedback.back}
         </a>
         <h1 class="sr-only">{t.feedback.title}</h1>

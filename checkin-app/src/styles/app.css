@@ -214,6 +214,13 @@ main {
 }
 .statement-band .statement {
   margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.statement-band .band-back ~ .statement {
+  margin-top: var(--space-4);
+}
+.card > p {
+  margin: 0;
 }
 .band-small-center {
   text-align: center;
@@ -221,8 +228,10 @@ main {
   margin-top: var(--space-3);
 }
 .band-back {
-  display: inline-block;
-  padding: var(--space-2) 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   font-size: var(--fs-sm);
   color: var(--c-on-ink-muted);
   text-decoration: none;
@@ -1283,19 +1292,8 @@ main {
     bottom: var(--space-4);
     transform: translateX(-50%);
     width: min(420px, 90vw);
-    border: 1px solid var(--c-line);
     border-radius: var(--radius-pill);
     overflow: hidden;
-  }
-  .tabs a[aria-current="page"]::after {
-    display: none;
-  }
-  .tabs a[aria-current="page"] {
-    background: var(--c-ink);
-    color: var(--c-on-ink);
-    border-radius: var(--radius-pill);
-    margin: 6px;
-    min-height: 44px;
   }
 }
 

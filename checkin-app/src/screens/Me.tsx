@@ -19,7 +19,7 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
     <div class="screen me" aria-busy={data.status === "loading"}>
       <header class="band statement-band">
         <h1 class="sr-only">{t.me.title}</h1>
-        <p class="statement">{t.me.hello(d.profile.displayName)}</p>
+        <p class={`statement${isLong(t.me.hello(d.profile.displayName)) ? " statement-long" : ""}`}>{t.me.hello(d.profile.displayName)}</p>
         <p class="band-small band-small-center">{t.me.bandSmall}</p>
       </header>
 
@@ -67,6 +67,11 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
       <MarkFooter />
     </div>
   );
+}
+
+/** Smaller serif for long lines: over 45 characters, or a single word over 16 (names can be 40 long). */
+function isLong(line: string) {
+  return line.length > 45 || line.split(/\s+/).some((w) => w.length > 16);
 }
 
 function NameForm({ initial, onSaved }: { initial: string; onSaved: () => void }) {
