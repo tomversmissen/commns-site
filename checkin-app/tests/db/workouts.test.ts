@@ -64,13 +64,13 @@ describe("progress", () => {
     expect((await db.progress(cas)).workouts[0]).toMatchObject({ weekNo: 1, count: 5, target: 5, state: "met", final: false });
   });
 
-  it("4 trainings: open until the last day closes at 12:00 the next day, then the label is lost", async () => {
-    await db.setClock(ams("2027-01-09", "11:59"));
+  it("4 trainings: open until the last day closes at the end of the next day, then the label is lost", async () => {
+    await db.setClock(ams("2027-01-09", "23:59"));
     const before = await db.progress(bram);
     expect(before.workouts[0]).toMatchObject({ count: 4, state: "open", final: false });
     expect(before.status).toBe("on_track");
 
-    await db.setClock(ams("2027-01-09", "12:00"));
+    await db.setClock(ams("2027-01-10", "00:00"));
     const after = await db.progress(bram);
     expect(after.workouts[0]).toMatchObject({ count: 4, state: "unmet", final: true });
     expect(after.status).toBe("label_lost");
@@ -85,7 +85,7 @@ describe("progress", () => {
   });
 
   it("only weeks 1 to 4 have a goal (30 and 31 January do not)", async () => {
-    await db.setClock(ams("2027-01-09", "12:00"));
+    await db.setClock(ams("2027-01-10", "00:00"));
     const p = await db.progress(anna);
     expect(p.workouts.map((w) => `${w.start}/${w.end}`)).toEqual([
       "2027-01-02/2027-01-08", "2027-01-09/2027-01-15", "2027-01-16/2027-01-22", "2027-01-23/2027-01-29",
@@ -95,14 +95,14 @@ describe("progress", () => {
   });
 
   it("the counter and the admin overview follow", async () => {
-    await db.setClock(ams("2027-01-09", "12:00"));
+    await db.setClock(ams("2027-01-10", "00:00"));
     const [{ admin_participants }] = await db.as<{ admin_participants: { id: string; progress: { status: string; workouts: { count: number }[] } }[] }>(
       admin, "select public.admin_participants()");
     expect(admin_participants.find((r) => r.id === bram)!.progress).toMatchObject({ status: "label_lost", workouts: [{ count: 4 }, {}, {}, {}] });
   });
 
   it("the setting can be changed (0 turns common workouts off)", async () => {
-    await db.setClock(ams("2027-01-09", "12:00"));
+    await db.setClock(ams("2027-01-10", "00:00"));
     await db.admin("update public.challenge_config set workouts_per_week = 4");
     expect((await db.progress(bram)).workouts[0]).toMatchObject({ target: 4, state: "met" });
     await db.admin("update public.challenge_config set workouts_per_week = 0");

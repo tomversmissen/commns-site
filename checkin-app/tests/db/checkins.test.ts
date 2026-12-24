@@ -32,10 +32,10 @@ describe("submit_check_in", () => {
     expect(await db.errorAs(anna, "select public.submit_check_in('2027-02-01', '{\"mornings\":true,\"foods\":true,\"hours\":true,\"steps\":true}')")).toBe("day_outside_challenge");
   });
 
-  it("accepts yesterday before 12:00 Amsterdam time and rejects it from 12:00", async () => {
-    await db.setClock(ams("2027-01-07", "11:59"));
+  it("accepts yesterday until 23:59 Amsterdam time and rejects it from midnight", async () => {
+    await db.setClock(ams("2027-01-07", "23:59"));
     await db.submit(bram, "2027-01-06");
-    await db.setClock(ams("2027-01-07", "12:00"));
+    await db.setClock(ams("2027-01-08", "00:00"));
     await expect(db.submit(cas, "2027-01-06")).rejects.toThrow("day_closed");
   });
 
@@ -46,10 +46,10 @@ describe("submit_check_in", () => {
     expect(await db.errorAs(anna, "select after_midnight from public.check_ins")).toMatch(/permission denied/);
   });
 
-  it("accepts the last day (31 January) until 1 February 12:00", async () => {
-    await db.setClock(ams("2027-02-01", "11:30"));
+  it("accepts the last day (31 January) until 1 February 23:59", async () => {
+    await db.setClock(ams("2027-02-01", "23:30"));
     await db.submit(anna, "2027-01-31");
-    await db.setClock(ams("2027-02-01", "12:00"));
+    await db.setClock(ams("2027-02-02", "00:00"));
     await expect(db.submit(anna, "2027-01-31")).rejects.toThrow("day_closed");
   });
 

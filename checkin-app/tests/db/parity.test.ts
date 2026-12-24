@@ -28,7 +28,7 @@ async function tsProgress(uid: Uid, now: string) {
 
 beforeAll(async () => {
   db = await TestDb.create();
-  config = { name: "common habits", startDate: "2027-01-02", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 720, commonPeopleWeeks: 4, workoutsPerWeek: 5, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, retentionDate: "2027-02-14" };
+  config = { name: "common habits", startDate: "2027-01-02", endDate: "2027-01-31", timezone: "Europe/Amsterdam", graceMinutes: 1440, commonPeopleWeeks: 4, workoutsPerWeek: 5, claimExpiryHours: 48, maxClaimsPerWeek: 3, claimCountsForBoth: true, retentionDate: "2027-02-14" };
   await db.setClock(ams("2026-12-28", "10:00"));
   for (const name of ["perfect", "partial", "lazy", "friend"]) people[name] = await db.participant(name);
 
@@ -53,8 +53,8 @@ beforeAll(async () => {
 
 const moments = [
   ams("2026-12-30", "12:00"), ams("2027-01-02", "07:00"), ams("2027-01-08", "11:00"), ams("2027-01-08", "13:00"),
-  ams("2027-01-09", "11:59"), ams("2027-01-09", "12:00"), ams("2027-01-15", "11:59"), ams("2027-01-15", "12:00"), ams("2027-01-22", "09:00"), ams("2027-01-31", "23:59"),
-  ams("2027-02-01", "00:00"), ams("2027-02-01", "11:59"), ams("2027-02-01", "12:00"), ams("2027-02-03", "12:00"),
+  ams("2027-01-09", "11:59"), ams("2027-01-09", "23:59"), ams("2027-01-10", "00:00"), ams("2027-01-16", "23:59"), ams("2027-01-17", "00:00"), ams("2027-01-22", "09:00"), ams("2027-01-31", "23:59"),
+  ams("2027-02-01", "00:00"), ams("2027-02-01", "12:00"), ams("2027-02-01", "23:59"), ams("2027-02-02", "00:00"), ams("2027-02-03", "12:00"),
 ];
 
 describe("SQL progress equals app progress", () => {

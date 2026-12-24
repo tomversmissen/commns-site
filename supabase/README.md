@@ -15,7 +15,8 @@ Alles wat de check-in moet kunnen vertrouwen zit hier: tabellen, regels voor tij
 | `migrations/…07_retention.sql` | Bewaartermijn: eindstand bewaren, inhoud verwijderen, feed dicht, het uurlijkse opruimjob en de lijst met inactieve accounts |
 | `migrations/…08_start_2_januari.sql` | Start op zaterdag 2 januari: 30 dagen, common people-weken 2–8, 9–15, 16–22 en 23–29 januari |
 | `migrations/…09_feedback_zonder_feed.sql` | Geen feed en geen foto's meer: check-ins zijn alleen voor de deelnemer zelf en beheerders. Nieuw: feedback aan commns. Vervangt wat 04 en 05 over foto's regelden |
-| `migrations/…10_common_workouts.sql` | Zes gewoontes: common workouts erbij. Per dag een vinkje "getraind", 5 per week (`workouts_per_week`) in dezelfde weken als common people. Een week is definitief om 12:00 na de laatste dag; minder dan 5 kost het label. Een dag zonder training blijft compleet. Bestaande check-ins krijgen "niet getraind" |
+| `migrations/…10_common_workouts.sql` | Zes gewoontes: common workouts erbij. Per dag een vinkje "getraind", 5 per week (`workouts_per_week`) in dezelfde weken als common people. Een week is definitief na de dag na de laatste dag; minder dan 5 kost het label. Een dag zonder training blijft compleet. Bestaande check-ins krijgen "niet getraind" |
+| `migrations/…11_invullen_tot_middernacht.sql` | Een dag kun je invullen tot 23:59 de dag erna, in plaats van tot 12:00 (besluit Steffen, 24 december 2026). Intern staat de grens op `24:00`; de app toont 23:59. Daardoor is een workout-week pas definitief na de dag na de laatste dag, en kan de laatste dag (31 januari) tot 1 februari 23:59 |
 | `tests/supabase-stub.sql` | Alleen voor de tests. Nooit op een Supabase-project draaien |
 
 ## Testen zonder Supabase-project
@@ -27,7 +28,7 @@ cd checkin-app
 npm test
 ```
 
-Ze controleren onder andere: gisteren invullen tot 12:00 Amsterdamse tijd, de laatste dag (31 januari) tot 1 februari 12:00, dat niemand de tijd of `is_admin` kan vervalsen, dat deelnemers elkaars check-ins en feedback niet zien, de common people-regels (alleen B bevestigt, 48 uur, geen dubbele paren, blokkeren), common workouts (5 per week, pas definitief om 12:00 na de laatste dag van de week, niet op 30 en 31 januari) en dat de database en de app precies dezelfde voortgang berekenen.
+Ze controleren onder andere: gisteren invullen tot 23:59 Amsterdamse tijd, de laatste dag (31 januari) tot 1 februari 23:59, dat niemand de tijd of `is_admin` kan vervalsen, dat deelnemers elkaars check-ins en feedback niet zien, de common people-regels (alleen B bevestigt, 48 uur, geen dubbele paren, blokkeren), common workouts (5 per week, pas definitief na de dag na de laatste dag van de week, niet op 30 en 31 januari) en dat de database en de app precies dezelfde voortgang berekenen.
 
 ## Toepassen op een Supabase-project
 

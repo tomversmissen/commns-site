@@ -6,7 +6,7 @@ export interface ChallengeConfig {
   startDate: IsoDate; // 2027-01-02
   endDate: IsoDate; // 2027-01-31
   timezone: string; // Europe/Amsterdam
-  graceMinutes: number; // 720 = yesterday can be filled in until 12:00
+  graceMinutes: number; // 1440 = yesterday can be filled in the whole next day (until 23:59)
   /** Weeks with a weekly goal (common people and common workouts): 4. */
   commonPeopleWeeks: number;
   /** common workouts: trainings needed per week (5). */
@@ -63,7 +63,7 @@ export interface WeekProgress {
 
 export type WorkoutWeekState = "future" | "open" | "met" | "unmet";
 
-/** common workouts for one week: final once the last day of the week is closed (12:00 the next day). */
+/** common workouts for one week: final once the last day of the week is closed (end of the next day). */
 export interface WorkoutWeek {
   weekNo: number;
   start: IsoDate;

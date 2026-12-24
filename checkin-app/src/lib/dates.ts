@@ -48,7 +48,7 @@ export function dateRange(start: IsoDate, end: IsoDate): IsoDate[] {
 }
 
 /**
- * A day can be filled in on the day itself until 24:00, and the next day until the grace time (12:00).
+ * A day can be filled in on the day itself until 24:00, and the next day until the grace time (24:00 = the whole next day).
  * After that it is closed.
  */
 export function isDayOpen(day: IsoDate, now: LocalNow, graceMinutes: number): boolean {
@@ -64,5 +64,6 @@ export function isDayClosed(day: IsoDate, now: LocalNow, graceMinutes: number): 
 }
 
 export function formatMinutes(m: number): string {
+  if (m >= 24 * 60) return "23:59"; // grace 24:00 = until the end of the day
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }

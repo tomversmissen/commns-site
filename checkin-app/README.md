@@ -76,7 +76,7 @@ Zet de klok niet op of na de opruimdatum (14 februari 2027) tenzij je dat wilt t
 Geldt voor het testproject en het productieproject. Het testproject `commns-checkin-test` (Frankfurt) is al ingericht, behalve eigen SMTP.
 
 1. **Project aanmaken** in een **Europese regio** (kan later niet meer). Advies uit de bouwopdracht: gratis plan voor testen, **Pro** zodra er echte deelnemers zijn. Een gratis project wordt na een week zonder activiteit gepauzeerd en heeft geen dagelijkse back-ups.
-2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 10). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt nog een lege privé-bucket `checkin-photos` aan. Die is sinds migratie 09 niet meer nodig en voor niemand bereikbaar: verwijder hem daarna in het dashboard (Storage → `checkin-photos` → Delete bucket).
+2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 11). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt nog een lege privé-bucket `checkin-photos` aan. Die is sinds migratie 09 niet meer nodig en voor niemand bereikbaar: verwijder hem daarna in het dashboard (Storage → `checkin-photos` → Delete bucket).
 3. **Controle na de migraties:**
 
    ```sql
@@ -149,7 +149,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 **Supabase-productieproject**
 
 - [ ] Project in een EU-regio, Pro-plan
-- [ ] Migraties 01 t/m 10 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket weg)
+- [ ] Migraties 01 t/m 11 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket weg)
 - [ ] URL Configuration: Site URL en beide redirect-adressen
 - [ ] Email: OTP 1 uur, 6 cijfers; sessies zonder time-box; CAPTCHA uit
 - [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met code en link, getest met Gmail, Outlook en iCloud
@@ -183,7 +183,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 
 - **Dagelijks (een paar minuten):** Beheer → Te beoordelen. Ontmoetingen met mensen die niet meedoen tellen pas als jij ze goedkeurt.
 - **Wekelijks:** Beheer → Feedback. Wat vinden mensen moeilijk, wat missen ze, wat willen ze meer of minder? Bruikbaar voor de challenge en voor content. De download bevat geen namen, maar lees de teksten na voor je iets overneemt: mensen kunnen zelf een naam noemen. In de app staat dat we feedback alleen zonder naam in content gebruiken.
-- **1 februari na 12:00:** de laatste dag (31 januari) is dicht. Beheer → Label → "Geef het label aan iedereen die klaar is". Je ziet eerst de namen. De app geeft het label nooit vanzelf.
+- **Vanaf 2 februari:** de laatste dag (31 januari) is dicht. Beheer → Label → "Geef het label aan iedereen die klaar is". Je ziet eerst de namen. De app geeft het label nooit vanzelf.
 - **14 februari (voorstel):** download vóór deze datum de feedback als je die wilt bewaren. De database verwijdert dan vanzelf de check-ins, verzoeken en feedback (zie [`../supabase/README.md`](../supabase/README.md#bewaartermijn-voorstel-nog-niet-bevestigd)). Beheer → Opruimen na de challenge laat zien of het gebeurd is.
 - **Daarna:** Beheer → Accounts zonder activiteit. Er wordt nooit vanzelf een account verwijderd.
 - **Export:** Beheer → Download als CSV. Het bestand bevat e-mailadressen: niet delen, weggooien na gebruik.

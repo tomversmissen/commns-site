@@ -91,14 +91,14 @@ describe("free text claims", () => {
 
 describe("the label", () => {
   it("can only be awarded once someone is finished_eligible, unless forced with a note", async () => {
-    await db.setClock(ams("2027-02-01", "11:00"));
+    await db.setClock(ams("2027-02-01", "23:00"));
     expect((await db.progress(perfect)).status).toBe("provisionally_eligible");
     expect(await db.errorAs(admin, "select public.admin_set_label($1, true)", [perfect])).toBe("not_eligible");
     expect(await db.errorAs(admin, "select public.admin_set_label($1, true, null, true)", [partial])).toBe("note_required");
   });
 
   it("bulk award gives it only to the eligible people in the list", async () => {
-    await db.setClock(ams("2027-02-01", "13:00"));
+    await db.setClock(ams("2027-02-02", "09:00"));
     expect((await db.progress(perfect)).status).toBe("finished_eligible");
     const [{ admin_award_eligible }] = await db.as<{ admin_award_eligible: number }>(admin, "select public.admin_award_eligible($1::uuid[])", [[perfect, partial, friend]]);
     expect(admin_award_eligible).toBe(1);

@@ -19,9 +19,10 @@ describe("time in Amsterdam", () => {
     // 23:30 UTC on 11 Jan is 00:30 on 12 Jan in Amsterdam (UTC+1 in winter).
     expect(localNow(new Date("2027-01-11T23:30:00Z"), config.timezone)).toEqual({ date: "2027-01-12", minutes: 30 });
   });
-  it("yesterday is open until 12:00 and closed from 12:00", () => {
-    expect(isDayOpen("2027-01-11", localNow(new Date("2027-01-12T10:59:00Z"), config.timezone), 720)).toBe(true);
-    expect(isDayOpen("2027-01-11", localNow(new Date("2027-01-12T11:00:00Z"), config.timezone), 720)).toBe(false);
+  it("yesterday is open the whole next day, until 23:59", () => {
+    expect(config.graceMinutes).toBe(1440);
+    expect(isDayOpen("2027-01-11", localNow(new Date("2027-01-12T22:59:00Z"), config.timezone), 1440)).toBe(true);
+    expect(isDayOpen("2027-01-11", localNow(new Date("2027-01-12T23:00:00Z"), config.timezone), 1440)).toBe(false);
   });
 });
 
@@ -44,14 +45,14 @@ describe("progress", () => {
     expect(run("2027-01-31T10:00:00Z", days(2, 30), confirmedWeeks(4)).daysLeft).toBe(1);
   });
 
-  it("yesterday still open in the morning, missed after noon", () => {
-    const morning = run("2027-01-12T08:30:00Z", days(2, 10), confirmedWeeks(1));
-    expect(morning.yesterdayOpen).toBe("2027-01-11");
-    expect(morning.status).toBe("on_track");
-    const afternoon = run("2027-01-12T11:30:00Z", days(2, 10), confirmedWeeks(1));
-    expect(afternoon.yesterdayOpen).toBeNull();
-    expect(afternoon.days[9]).toMatchObject({ state: "missed", missedReason: "empty" });
-    expect(afternoon.status).toBe("label_lost");
+  it("yesterday still open in the evening, missed from midnight", () => {
+    const evening = run("2027-01-12T22:30:00Z", days(2, 10), confirmedWeeks(1));
+    expect(evening.yesterdayOpen).toBe("2027-01-11");
+    expect(evening.status).toBe("on_track");
+    const night = run("2027-01-12T23:30:00Z", days(2, 10), confirmedWeeks(1)); // 00:30 on 13 January
+    expect(night.yesterdayOpen).toBe("2027-01-12");
+    expect(night.days[9]).toMatchObject({ day: "2027-01-11", state: "missed", missedReason: "empty" });
+    expect(night.status).toBe("label_lost");
   });
 
   it("a day with a rule not met counts as missed once closed", () => {
@@ -90,20 +91,21 @@ describe("progress", () => {
     expect(p.status).toBe("finished_eligible");
   });
 
-  it("after the end: provisional until 1 February 12:00", () => {
-    expect(run("2027-02-01T09:00:00Z", days(2, 31), confirmedWeeks(4)).status).toBe("provisionally_eligible");
-    expect(run("2027-02-01T11:00:00Z", days(2, 31), confirmedWeeks(4)).status).toBe("finished_eligible");
+  it("after the end: provisional until 1 February 23:59", () => {
+    expect(run("2027-02-01T22:59:00Z", days(2, 31), confirmedWeeks(4)).status).toBe("provisionally_eligible");
+    expect(run("2027-02-01T23:00:00Z", days(2, 31), confirmedWeeks(4)).status).toBe("finished_eligible");
   });
 
-  it("on 1 February morning the last day (31 January) can still be filled in", () => {
-    const p = run("2027-02-01T09:00:00Z", days(2, 30), confirmedWeeks(4));
+  it("on 1 February evening the last day (31 January) can still be filled in", () => {
+    const p = run("2027-02-01T21:00:00Z", days(2, 30), confirmedWeeks(4));
     expect(p.yesterdayOpen).toBe("2027-01-31");
     expect(p.status).toBe("on_track");
   });
 
   it("a late joiner has the earlier days counted as missed", () => {
     const p = run("2027-01-10T15:00:00Z", days(10, 10), [], "2027-01-10");
-    expect(p.days.slice(0, 8).every((d) => d.state === "missed")).toBe(true);
+    // 2-8 January are closed and missed; 9 January (yesterday) can still be filled in.
+    expect(p.days.slice(0, 7).every((d) => d.state === "missed")).toBe(true);
     expect(p.status).toBe("label_lost");
   });
 });
@@ -125,12 +127,12 @@ describe("common workouts", () => {
     expect(p.workouts[0]).toMatchObject({ count: 5, target: 5, state: "met", final: false });
   });
 
-  it("4 trainings: open until 12:00 the day after the week, then the label is lost", () => {
+  it("4 trainings: open until 23:59 the day after the week, then the label is lost", () => {
     const four = rhythm(2, 8, (d) => d < 6);
-    const before = run("2027-01-09T10:59:00Z", four, confirmedWeeks(1));
+    const before = run("2027-01-09T22:59:00Z", four, confirmedWeeks(1));
     expect(before.workouts[0]).toMatchObject({ count: 4, state: "open", final: false });
     expect(before.status).toBe("on_track");
-    const after = run("2027-01-09T11:00:00Z", four, confirmedWeeks(1));
+    const after = run("2027-01-09T23:00:00Z", four, confirmedWeeks(1));
     expect(after.workouts[0]).toMatchObject({ count: 4, state: "unmet", final: true });
     expect(after.status).toBe("label_lost");
   });
