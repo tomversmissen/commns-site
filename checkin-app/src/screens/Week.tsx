@@ -34,7 +34,7 @@ export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged:
       <header class="page-head">
         <p class="lbl">{t.week.kicker}</p>
         <h1 class="disp page-title">{current ? t.week.title(current.weekNo) : t.week.titleNone}</h1>
-        <p class="page-sub">{rules.people.explain}</p>
+        <p class="page-sub">{rules.people.short}</p>
       </header>
 
       {incoming.length > 0 && (

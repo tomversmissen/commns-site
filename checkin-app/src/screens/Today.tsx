@@ -6,7 +6,7 @@ import { ProgressHero } from "../components/ProgressHero";
 import { DayStrip } from "../components/DayStrip";
 import { CheckInForm } from "../components/CheckInForm";
 import { ErrorState, TodaySkeleton } from "../components/States";
-import { habitOrder, rules, t, formatDate, formatDay } from "../strings";
+import { dayLines, habitOrder, rules, t, formatDate, formatDay } from "../strings";
 
 export function Today({ refreshKey }: { refreshKey: number }) {
   const backend = useBackend();
@@ -43,6 +43,12 @@ export function Today({ refreshKey }: { refreshKey: number }) {
   return (
     <div class="screen today" aria-busy={data.status === "loading"}>
       <ProgressHero p={p} />
+
+      {p.dayNo >= 1 && p.dayNo <= p.totalDays && dayLines[p.dayNo - 1] && (
+        <p class="day-line" aria-label={t.dayLine(p.dayNo)}>
+          {dayLines[p.dayNo - 1]}
+        </p>
+      )}
 
       {d.incoming.length > 0 && (
         <a class="notice" href="#/week">
@@ -97,7 +103,7 @@ export function Today({ refreshKey }: { refreshKey: number }) {
             {habitOrder.map((k) => (
               <div key={k}>
                 <dt>{rules[k].name}</dt>
-                <dd>{rules[k].explain}</dd>
+                <dd>{rules[k].short}</dd>
               </div>
             ))}
           </dl>

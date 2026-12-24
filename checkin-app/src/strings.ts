@@ -5,21 +5,82 @@
 
 export type DailyRuleKey = "mornings" | "foods" | "hours" | "steps";
 
-export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string; explain: string }> = {
-  mornings: { name: "common mornings", explain: "Elke dag voor 6:00 opstaan." },
-  foods: { name: "common food", explain: "Elke maaltijd volwaardig." },
-  hours: { name: "common hours", explain: "De eerste werkuren geen social media." },
-  steps: { name: "common steps", explain: "Elke dag 10.000 stappen." },
+/**
+ * short: always visible under the name. explain: the longer text behind "Uitleg".
+ * DRAFT 24 December 2026, not approved by Steffen yet. The exact rules (what counts as a
+ * full meal, how many work hours, what counts as a training) are still open questions.
+ */
+export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string; short: string; explain: string }> = {
+  mornings: {
+    name: "common mornings",
+    short: "Voor 6:00 uit bed.",
+    explain: "Elke dag voor 6:00 uit bed, ook in het weekend. Tip: zet je wekker aan de andere kant van de kamer en leg je kleren de avond ervoor klaar.",
+  },
+  foods: {
+    name: "common food",
+    short: "Elke maaltijd volwaardig.",
+    explain: "Elke maaltijd is een echte maaltijd, geen snelle hap tussendoor. Tip: bedenk 's ochtends al wat je vandaag eet, dan hoef je onderweg niet te kiezen.",
+  },
+  hours: {
+    name: "common hours",
+    short: "De eerste werkuren geen social media.",
+    explain: "In je eerste werkuren open je geen social media. Tip: haal de apps van je beginscherm of zet een focusstand aan tot je eerste pauze.",
+  },
+  steps: {
+    name: "common steps",
+    short: "10.000 stappen per dag.",
+    explain: "Elke dag 10.000 stappen, geteld door je telefoon of horloge. Tip: een wandeling na het eten of een halte eerder uitstappen tikt snel aan.",
+  },
   workouts: {
     name: "common workouts",
-    explain: "Vijf dagen per week trainen. Vink elke dag aan of je hebt getraind. Een dag zonder training telt gewoon als compleet.",
+    short: "5 keer per week trainen.",
+    explain:
+      "Vijf trainingen per week, van zaterdag tot en met vrijdag. Vink elke dag aan of je trainde; een dag zonder training telt gewoon als compleet. Tip: zet je trainingen aan het begin van de week in je agenda.",
   },
   people: {
     name: "common people",
+    short: "Elke week één nieuw iemand leren kennen.",
     explain:
-      "Elke week minstens één nieuw persoon uit de community leren kennen. Die persoon bevestigt het in de app.",
+      "Elke week leer je minstens één nieuw iemand uit de community kennen, en die persoon bevestigt het in de app. Tip: vraag iemand mee voor een wandeling of koffie, of sluit aan bij een meetup.",
   },
 };
+
+/**
+ * One line per challenge day (day 1 = Saturday 2 January, day 30 = Sunday 31 January).
+ * Own words, no quotes from famous people. DRAFT 24 December 2026, not approved by Steffen yet.
+ */
+export const dayLines: string[] = [
+  "Dag één. Je hoeft het niet alleen te doen.",
+  "Zondag telt ook. Zeker zondag.",
+  "Eerste maandag. De wekker weet nog van niks.",
+  "Zin komt meestal pas na het opstaan.",
+  "Halverwege de week. Je stappen tellen gewoon door.",
+  "Wie heb je deze week leren kennen? Je hebt nog tot en met morgen.",
+  "Laatste dag van week één. Zit je al op vijf trainingen?",
+  "Week twee. Het nieuwe is eraf, nu wordt het een gewoonte.",
+  "Een rustdag van training is geen rustdag van je stappen.",
+  "Tweede maandag. Al een stuk minder vreemd dan de eerste.",
+  "Ergens vinkt iemand nu precies hetzelfde aan als jij.",
+  "Een echte maaltijd is ook een kleine overwinning.",
+  "Je telefoon kan wachten. Hij is het gewend.",
+  "Einde van week twee. Bijna de helft, en je bent er nog.",
+  "Halverwege. Kijk vandaag eens naar wat je al hebt gedaan.",
+  "Zondag voor zessen op. Je bent niet de enige, beloofd.",
+  "Blue Monday? Wij noemen het gewoon maandag.",
+  "Ergens in de community zit iemand die je nog niet kent. Nog wel.",
+  "Rond deze tijd stoppen de meeste voornemens. Goed dat dit geen voornemen is.",
+  "Twee derde gedaan. Niet slecht voor iemand die in december nog twijfelde.",
+  "Laatste dag van week drie. Nog een training te gaan? Dan weet je wat je vanavond doet.",
+  "De laatste week begint. Vanaf hier is het vooral doorgaan.",
+  "Je hoeft niet elke dag zin te hebben. Inchecken is genoeg.",
+  "Laatste maandag van de challenge. Die wekker kent je inmiddels.",
+  "Een wandeling met iemand nieuw: stappen en common people in één keer.",
+  "Nog vijf dagen. Je weet inmiddels precies hoe het moet.",
+  "Wat nu vanzelf gaat, kostte je een maand geleden nog moeite.",
+  "Laatste weekdoel vandaag. Daarna nog twee dagen.",
+  "Geen weekdoel meer. Alleen jij, je vier vinkjes en morgen.",
+  "Laatste dag. Je deed het niet alleen, en dat was precies de bedoeling.",
+];
 
 export const dailyRuleOrder: DailyRuleKey[] = ["mornings", "foods", "hours", "steps"];
 /** The six habits in the order they are introduced. */
@@ -91,6 +152,7 @@ export const t = {
   },
 
   rulesIntro: { title: "De zes gewoontes" },
+  dayLine: (n: number) => `Zin van dag ${n}`,
 
   confirmations: {
     waiting: (n: number) => `${n} ${plural(n, "bevestiging wacht", "bevestigingen wachten")} op je`,

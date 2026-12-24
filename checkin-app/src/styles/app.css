@@ -265,6 +265,21 @@ main {
   cursor: pointer;
   text-align: left;
 }
+.rule-text {
+  display: grid;
+  gap: 2px;
+}
+.rule-short {
+  font-size: var(--fs-sm);
+  color: var(--c-soft);
+}
+.day-line {
+  margin: 0;
+  font: 400 var(--fs-lg) / 1.3 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--c-soft);
+  max-width: 32ch;
+}
 .rule-name {
   font: 600 var(--fs-lg) / 1.2 var(--font-display);
   letter-spacing: -0.015em;

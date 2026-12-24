@@ -143,7 +143,10 @@ function RuleToggle({ rule, on, onToggle }: { rule: DailyRuleKey | "workouts"; o
   return (
     <div class={`rule ${on ? "rule-on" : ""}`}>
       <button type="button" role="switch" aria-checked={on} class="rule-switch" onClick={onToggle} id={id}>
-        <span class="rule-name">{rules[rule].name}</span>
+        <span class="rule-text">
+          <span class="rule-name">{rules[rule].name}</span>
+          <span class="rule-short">{rules[rule].short}</span>
+        </span>
         <span class="track" aria-hidden="true">
           <span class="thumb" />
         </span>
