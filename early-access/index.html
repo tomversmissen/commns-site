@@ -77,7 +77,7 @@ body::after{content:"";position:fixed;inset:0;background:var(--grain);opacity:.1
 @keyframes bp{30%{transform:translateY(-2px);color:#0a7cff}}
 .bar{position:absolute;left:0;right:0;bottom:-.5px;height:3px}
 .bar i{display:block;height:100%;width:0;background:#0a7cff;border-radius:0 2px 2px 0;transition:width .8s ease}
-.msgs{flex:1;overflow-y:auto;padding:10px 12px 8px;display:flex;flex-direction:column;gap:2px;scrollbar-width:none;overscroll-behavior:contain}
+.msgs{flex:1;position:relative;overflow-x:hidden;overflow-y:auto;padding:10px 12px 8px;display:flex;flex-direction:column;gap:2px;scrollbar-width:none;overscroll-behavior:contain}
 .msgs::-webkit-scrollbar{display:none}
 .ts{align-self:center;text-align:center;font:400 11.5px var(--sans);color:#8e8e93;margin:6px 0 8px}
 .ts b{font-weight:600}
@@ -100,7 +100,32 @@ body::after{content:"";position:fixed;inset:0;background:var(--grain);opacity:.1
 .qr button.sk{border-color:#c7c7cc;color:#8e8e93}
 .qr.col{flex-direction:column;align-items:flex-end}
 .cp{flex:none;display:flex;align-items:center;gap:8px;padding:6px 10px 24px;background:var(--white)}
-.cp .plus{width:34px;height:34px;border-radius:50%;background:#e9e9eb;color:#8e8e93;display:grid;place-items:center;font-size:22px;flex:none}
+.cp .plus{width:34px;height:34px;border-radius:50%;background:#e9e9eb;color:#8e8e93;position:relative;transition:transform .2s}
+.cp .plus::before,.cp .plus::after{content:"";position:absolute;left:10px;right:10px;top:16px;height:2px;border-radius:1px;background:currentColor}
+.cp .plus::after{transform:rotate(90deg)}
+.cp .plus[aria-expanded=true]{transform:rotate(45deg)}
+.pm{position:absolute;inset:0;z-index:4;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:0 14px max(74px,calc(env(safe-area-inset-bottom) + 60px));animation:fade .2s ease}
+.pm[hidden],.tray[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.pm button{display:flex;align-items:center;gap:16px;align-self:flex-start;min-height:56px;padding:4px 18px 4px 4px;border:0;background:none;color:#000;font:400 21px/1.2 var(--sans);cursor:pointer;animation:pmi .3s cubic-bezier(.2,.9,.3,1.2) backwards}
+.pm button:nth-child(2){animation-delay:.04s}
+@keyframes pmi{from{opacity:0;transform:translateY(24px)}}
+.pm i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:#8e8e93;color:#fff}
+.pm i.lime{background:#EAF173;color:var(--ink)}
+.pm svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tray{flex:none;background:#f2f2f7;border-top:.5px solid #d1d1d6;padding:10px 12px max(18px,env(safe-area-inset-bottom));animation:tru .25s ease}
+@keyframes tru{from{transform:translateY(30%);opacity:0}}
+.trh{display:flex;justify-content:space-between;align-items:center;font:400 13px var(--sans);color:#6b6b70}
+.trh button{border:0;background:none;color:#0a7cff;font:600 15px var(--sans);min-height:44px;padding:0 6px;cursor:pointer}
+.trg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.trg button{height:76px;border:0;border-radius:12px;background:none;display:grid;place-items:center;padding:8px;cursor:pointer}
+.trg button:active{background:#e3e3e8}
+.trg img{max-width:100%;max-height:60px}
+.skl{position:absolute;top:0;left:0;width:100%;height:0;z-index:2}
+.stk{position:absolute;border:0;padding:0;background:none;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;rotate:var(--r);filter:drop-shadow(0 1px 2px rgba(0,0,0,.28));animation:stick .28s cubic-bezier(.2,.9,.3,1.3)}
+.stk:active{cursor:grabbing}
+.stk img{display:block;width:100%;pointer-events:none}
+@keyframes stick{from{opacity:0;transform:scale(1.7)}}
 .cp form{flex:1;display:flex;align-items:center;border:1px solid #c7c7cc;border-radius:20px;padding:3px 3px 3px 14px;min-height:38px}
 .cp input{flex:1;border:0;outline:0;font:16px var(--sans);background:transparent;color:var(--ink);padding:5px 0;min-width:0}
 .cp input:disabled::placeholder{color:#c7c7cc}
@@ -187,7 +212,12 @@ body::after{content:"";position:fixed;inset:0;background:var(--grain);opacity:.1
    <div class="hd"><a class="back" href="/" aria-label="Naar commns.nl">‹</a><div class="who"><span class="grp"><img src="/img/founder-2.jpg" alt="Steffen"><img src="/img/founder-1.jpg" alt="Tom"></span><span class="nm">Steffen &amp; Tom (commns)</span></div><button type="button" class="vid" id="call" aria-label="FaceTime-gesprek met Steffen"><i></i></button><div class="lst" aria-live="polite"><span class="num" id="n"></span><span id="lt"></span><span id="gl"></span></div><div class="bar" id="br"><i id="bi"></i></div></div>
    <div class="msgs" id="msgs" aria-live="polite"></div>
    <div class="qr" id="qr"></div>
-   <div class="cp"><span class="plus" aria-hidden="true">+</span><form id="cf" novalidate><input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true"><input id="ci" placeholder="iMessage" autocomplete="off" aria-label="Je antwoord" disabled><button id="cs" type="submit" aria-label="Verstuur" disabled>↑</button></form></div>
+   <div class="cp"><button type="button" class="plus" id="plus" aria-label="Meer opties" aria-expanded="false" aria-controls="pm"></button><form id="cf" novalidate><input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true"><input id="ci" placeholder="iMessage" autocomplete="off" aria-label="Je antwoord" disabled><button id="cs" type="submit" aria-label="Verstuur" disabled>↑</button></form></div>
+   <div class="tray" id="tray" role="group" aria-label="Stickers" hidden><div class="trh"><span>Tik om te plakken, sleep om te verplaatsen</span><button type="button" id="trx">Klaar</button></div><div class="trg" id="trg"></div></div>
+   <div class="pm" id="pm" role="group" aria-label="Meer opties" hidden>
+    <button type="button" data-p="cam"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.5"/></svg></i>Camera</button>
+    <button type="button" data-p="stk"><i class="lime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12A8.5 8.5 0 1 0 12 20.5c1.5 0 8.5-7 8.5-8.5z"/><path d="M12 20.5c0-5 3.5-8.5 8.5-8.5"/></svg></i>Stickers</button>
+   </div>
   </div>
   <div class="p2" id="p2" hidden></div>
   <div class="ft" id="ft" hidden>
@@ -461,6 +491,72 @@ $("call").addEventListener("click",()=>{
 fv.addEventListener("ended",close);
 $("hang").addEventListener("click",close);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&open)close()});
+}
+
+/* ---------- easter egg: plusje met camera en stickers ---------- */
+{
+const plus=$("plus"),pm=$("pm"),tray=$("tray");
+const S=[["s33",128,"commns, zwart met lime rand"],["s29",84,"beeldmerk, lime met zwarte rand"],["s34",118,"commns, lime met olijf rand"],["s63",84,"badge, zwart op lime"],["s21",118,"commns, wit op olijf"],["s65",84,"badge, lime op olijf"]];
+const CAM=["Rustig, we kennen elkaar net 😅","Nog steeds nee 😄","Oké, je bent volhardend. Dat vinden we leuk."];
+let cams=0,praised=false,z=1,busy=false;
+const next=()=>!A.email?"Eerst je e-mail.":!A.tel?"Eerst je 06-nummer.":"Eerst nog even akkoord.";
+/* wacht tot de chat op een antwoord wacht, zodat een grapje nooit door een vraag heen loopt */
+const ready=()=>!$("p2").hidden||!ci.disabled||qr.childElementCount>0;
+async function reply(line){
+ if(busy)return;busy=true;
+ while(!ready())await wait(150);
+ await typing(700);
+ if($("p2").hidden&&ready())bubble(`${line} ${next()}`,"them");
+ busy=false;
+}
+function menu(on){
+ pm.hidden=!on;plus.setAttribute("aria-expanded",on);
+ if(on){drawer(false);pm.querySelector("button").focus({preventScroll:true})}else plus.focus({preventScroll:true});
+}
+function drawer(on){
+ if(on&&!$("trg").childElementCount)$("trg").innerHTML=S.map((x,i)=>`<button type="button" data-s="${i}" aria-label="Plak sticker: ${x[2]}"><img src="stickers/${x[0]}.svg" alt=""></button>`).join("");
+ tray.hidden=!on;if(on)down();
+}
+let layer=null;
+function place(el,x,y){
+ const w=el.offsetWidth,h=el.offsetHeight;
+ el.style.left=Math.max(4,Math.min(box.clientWidth-w-4,x))+"px";
+ el.style.top=Math.max(4,Math.min(Math.max(box.scrollHeight,box.clientHeight)-h-8,y))+"px";
+}
+function stick(i){
+ if(!layer){layer=document.createElement("div");layer.className="skl";box.prepend(layer)}
+ if(layer.childElementCount>=15)layer.firstElementChild.remove();
+ const[f,w,name]=S[i],el=document.createElement("button");
+ el.type="button";el.className="stk";el.setAttribute("aria-label",`Sticker ${name}. Verplaats met de pijltjes, verwijder met Delete.`);
+ el.style.cssText=`width:${w}px;--r:${Math.round(Math.random()*28-14)}deg;z-index:${++z}`;
+ el.innerHTML=`<img src="stickers/${f}.svg" alt="" draggable="false">`;
+ layer.append(el);
+ place(el,(.3+Math.random()*.7)*(box.clientWidth-w-8)+4,box.scrollTop+(.15+Math.random()*.5)*box.clientHeight);
+ if(!praised){praised=true;reply("Mooi geplakt 👌")}
+}
+box.addEventListener("pointerdown",e=>{
+ const el=e.target.closest(".stk");if(!el||e.button)return;
+ el.setPointerCapture(e.pointerId);el.style.zIndex=++z;
+ const dx=e.clientX-el.offsetLeft,dy=e.clientY-el.offsetTop;
+ const mv=v=>place(el,v.clientX-dx,v.clientY-dy);
+ const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up)};
+ el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+});
+box.addEventListener("keydown",e=>{
+ const el=e.target.closest(".stk");if(!el)return;
+ const d={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
+ if(d){e.preventDefault();place(el,el.offsetLeft+d[0],el.offsetTop+d[1])}
+ else if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();el.remove();plus.focus({preventScroll:true})}
+});
+plus.addEventListener("click",()=>menu(pm.hidden));
+pm.addEventListener("click",e=>{
+ const b=e.target.closest("[data-p]");menu(false);if(!b)return;
+ if(b.dataset.p==="cam")reply(CAM[Math.min(cams++,CAM.length-1)]);else drawer(true);
+});
+$("trg").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b)stick(+b.dataset.s)});
+$("trx").addEventListener("click",()=>{drawer(false);plus.focus({preventScroll:true})});
+ci.addEventListener("focus",()=>drawer(false));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!pm.hidden)menu(false);else if(!tray.hidden){drawer(false);plus.focus({preventScroll:true})}});
 }
 }
 </script>
