@@ -1,3 +1,4 @@
+import { MarkFooter } from "../components/MarkFooter";
 import { useRef, useState } from "preact/hooks";
 import { useBackend } from "../backend";
 import { useAsync } from "../lib/useAsync";
@@ -24,7 +25,7 @@ export function Feedback({ refreshKey }: { refreshKey: number }) {
 
   return (
     <div class="screen" aria-busy={data.status === "loading"}>
-      <header class="page-head">
+      <header class="page-head band">
         <h1 class="disp page-title">{t.feedback.title}</h1>
         {!archived && <p class="page-sub">{t.feedback.sub}</p>}
       </header>
@@ -41,6 +42,7 @@ export function Feedback({ refreshKey }: { refreshKey: number }) {
       )}
 
       <p class="muted small">{t.feedback.community}</p>
+      <MarkFooter />
     </div>
   );
 }

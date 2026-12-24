@@ -43,10 +43,10 @@ export function DayStrip({ p }: { p: Progress }) {
   }
 
   return (
-    <section class="strip" aria-labelledby="strip-title">
+    <section class="card strip" aria-labelledby="strip-title">
       <div class="section-head">
         <h2 id="strip-title" class="lbl">
-          {t.strip.title(p.days.length)}
+          {t.strip.complete(p.completeDays, p.days.length)}
         </h2>
         <span class="lbl muted">{t.strip.perWeek}</span>
       </div>

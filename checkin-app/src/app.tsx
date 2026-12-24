@@ -11,6 +11,7 @@ import { Welcome } from "./screens/Welcome";
 import { ErrorState, Placeholder, TodaySkeleton } from "./components/States";
 import { MockBar } from "./components/MockBar";
 import wordmark from "./assets/commns-woordmerk.svg?raw";
+import mark from "./assets/commns-beeldmerk.svg?raw";
 import { t } from "./strings";
 
 type Route = "today" | "week" | "feedback" | "me" | "privacy" | "admin";
@@ -95,10 +96,15 @@ export function App() {
   return (
     <BackendContext.Provider value={backend ?? null}>
       {backend && IS_MOCK && <MockBar backend={backend as MockBackend} key={refreshKey} />}
-      <header class="top">
-        <a class="wordmark" href="#/" aria-label="commns, naar vandaag" dangerouslySetInnerHTML={{ __html: wordmark }} />
-        <span class="lbl muted">{t.challenge}</span>
-      </header>
+      {/* The login screen has its own black area with the large wordmark. */}
+      {!(auth === "signed_out" && route !== "privacy" && !deleted) && (
+        <header class="top">
+          <a class="wordmark" href="#/" aria-label="commns, naar vandaag" dangerouslySetInnerHTML={{ __html: wordmark }} />
+          {ready && (route === "today" || route === "week") && (
+            <span class="top-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: mark }} />
+          )}
+        </header>
+      )}
       <main id="main">{screen}</main>
       {ready && (
         <nav class="tabs" aria-label="Hoofdmenu">
@@ -146,7 +152,7 @@ function Privacy({ back }: { back: string }) {
   // PLACEHOLDER: replace with the final privacy statement (to-do item 12, legal review).
   return (
     <div class="screen">
-      <header class="page-head">
+      <header class="page-head band">
         <h1 class="disp page-title">{t.privacyPage.title}</h1>
         <p class="lbl muted">{t.privacyPage.version}</p>
       </header>

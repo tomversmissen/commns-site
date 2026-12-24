@@ -25,7 +25,7 @@ export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string;
   },
   hours: {
     name: "common hours",
-    short: "De eerste 3 uur na het opstaan geen social media.",
+    short: "De eerste 3 uur geen social media.",
     explain: "De eerste 3 uur nadat je opstaat open je geen social media, ook op je vrije dagen. Tip: haal de apps van je beginscherm of zet een focusstand aan die vanzelf stopt.",
   },
   steps: {
@@ -41,7 +41,7 @@ export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string;
   },
   people: {
     name: "common people",
-    short: "Elke week één nieuw iemand leren kennen.",
+    short: "Elke week iemand nieuw leren kennen.",
     explain:
       "Elke week leer je minstens één nieuw iemand uit de community kennen, en die persoon bevestigt het in de app. Online telt ook: even appen en elkaar echt leren kennen is genoeg. Tip: vraag iemand mee voor koffie of een training, of stuur iemand uit de groep een berichtje.",
   },
@@ -70,18 +70,18 @@ export const dayLines: string[] = [
   "Zondagochtend voor 6 uur op, je bent echt niet de enige",
   "Blue Monday? Wij noemen het gewoon maandag",
   "Er zitten nog genoeg mensen in de community die je nog niet kent",
-  "Rond deze tijd stoppen de meeste voornemens, goed dat dit geen voornemen is",
+  "Nu stoppen de meeste voornemens, goed dat dit geen voornemen is",
   "Twee derde gedaan, en in december twijfelde je nog",
-  "Laatste dag van week 3, nog een training nodig? Dan weet je wat je vanavond doet",
+  "Laatste dag van week 3, nog een training nodig? Vanavond dan",
   "De laatste week, gewoon doorgaan nu",
   "Geen zin vandaag? Komt meestal vanzelf als je eenmaal bezig bent",
   "Laatste maandag van de challenge, die wekker ken je inmiddels wel",
-  "Ga eens trainen met iemand nieuw, workout en common people in één keer",
+  "Train eens met iemand nieuw, workout en common people in één keer",
   "Nog 5 dagen, dit kun je inmiddels met je ogen dicht",
   "Wat nu vanzelf gaat, kostte een maand geleden nog moeite",
   "Laatste weekdoel vandaag, daarna nog 2 dagen",
   "Geen weekdoelen meer, alleen nog je vier vinkjes",
-  "Laatste dag, je hebt het niet alleen gedaan en dat was precies de bedoeling",
+  "Laatste dag, je deed het niet alleen en dat was precies de bedoeling",
 ];
 
 export const dailyRuleOrder: DailyRuleKey[] = ["mornings", "foods", "hours", "steps"];
@@ -116,11 +116,23 @@ export const t = {
     awardedSmall: "Dank dat je erbij was, vanaf dag één.",
     endedLostBig: "common habits is klaar",
     endedLostSmall: "Dank dat je bent blijven meedoen.",
-    sliderLabel: (done: number, total: number) => `Voortgang: ${done} van ${total} dagen compleet`,
+    sliderLabel: (day: number, total: number) => (day < 1 ? `Nog niet begonnen, ${total} dagen` : `Dag ${Math.min(day, total)} van ${total}`),
+    /** The small line under the bar in the black area. */
+    dayLeft: (day: number, total: number, left: number) => `dag ${day} van ${total}, nog ${left} ${plural(left, "dag", "dagen")}`,
+    dayLost: (day: number, total: number) => `dag ${day} van ${total}, je doet nog gewoon mee`,
+    dayOnly: (day: number, total: number) => `dag ${day} van ${total}`,
+    /** The big serif line outside the 30 days (inside them it is the line of the day). */
+    statementStart: "Zaterdag 2 januari gaan we van start",
+    statementLastDay: "Bijna klaar",
+    statementDone: "Je hebt het gehaald",
+    statementAwarded: "Pre-launch member",
+    statementEnded: "common habits is klaar",
+    startsInSmall: (n: number) => `nog ${n} ${plural(n, "dag", "dagen")} tot de start`,
   },
 
   strip: {
     title: (n: number) => `${n} dagen`,
+    complete: (done: number, total: number) => `${done} van ${total} compleet`,
     week: (n: number) => `Week ${n}`,
     lastDays: "30–31",
     legendComplete: "compleet",
@@ -180,8 +192,8 @@ export const t = {
       "Zet je niet alle vier dagelijkse gewoontes aan, dan telt deze dag niet mee voor pre-launch member. Inchecken mag altijd, en je doet gewoon mee.",
     workoutTitle: "Deze week",
     workoutSwitch: "Getraind",
-    workoutCount: (n: number, target: number) => `${n} van ${target} trainingen deze week`,
-    workoutMet: (n: number, target: number) => `${n} van ${target} trainingen deze week. Weekdoel gehaald.`,
+    workoutCount: (n: number, target: number) => `${n} van ${target} deze week`,
+    workoutMet: (n: number, target: number) => `${n} van ${target} deze week, weekdoel gehaald`,
     workoutNone: "30 en 31 januari hebben geen weekdoel voor common workouts.",
     submit: "Inchecken",
     update: "Opslaan",
@@ -219,6 +231,11 @@ export const t = {
 
   week: {
     kicker: "common people",
+    sub: "5 keer trainen en iemand nieuw leren kennen",
+    workoutsValue: (n: number, target: number) => `${n} van ${target}`,
+    peopleNone: "nog niemand",
+    dataWorkouts: "common workouts",
+    dataPeople: "common people",
     title: (n: number) => `Week ${n}`,
     titleNone: "common people",
     intro: "Leer elke week minstens één nieuw persoon uit de community kennen. Die persoon bevestigt het hier in de app.",
@@ -331,6 +348,7 @@ export const t = {
 
   login: {
     title: "Inloggen",
+    statement: "Nieuw jaar, zelfde jij, maar dan samen",
     intro: "Log in met je e-mailadres. Je krijgt een mail met een inloglink. Een wachtwoord is niet nodig.",
     emailLabel: "E-mailadres",
     send: "Stuur inloglink",

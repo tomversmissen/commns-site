@@ -1,3 +1,5 @@
+import { MarkFooter } from "../components/MarkFooter";
+import wordmark from "../assets/commns-woordmerk.svg?raw";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useBackend } from "../backend";
 import { errorText, t } from "../strings";
@@ -65,11 +67,12 @@ export function Login({ onDone }: { onDone: () => void }) {
   if (!sentTo) {
     return (
       <div class="screen auth">
+        <LoginBand />
         <header class="page-head">
           <h1 class="disp page-title">{t.login.title}</h1>
           <p class="page-sub">{t.login.intro}</p>
         </header>
-        <form class="card stack" onSubmit={send} noValidate>
+        <form class="stack" onSubmit={send} noValidate>
           <div class="field">
             <label for="login-email">{t.login.emailLabel}</label>
             <input
@@ -89,12 +92,14 @@ export function Login({ onDone }: { onDone: () => void }) {
           </button>
           <p class="err" role="alert">{error}</p>
         </form>
+        <MarkFooter />
       </div>
     );
   }
 
   return (
     <div class="screen auth">
+      <LoginBand />
       <header class="page-head">
         <h1 class="disp page-title">{t.login.checkTitle}</h1>
         <p class="page-sub">{t.login.checkBody(sentTo)}</p>
@@ -105,7 +110,7 @@ export function Login({ onDone }: { onDone: () => void }) {
           {t.login.haveCode}
         </button>
       ) : (
-        <form class="card stack" onSubmit={verify} noValidate>
+        <form class="stack" onSubmit={verify} noValidate>
           <div class="field">
             <label for="login-code">{t.login.codeLabel}</label>
             <input
@@ -148,6 +153,17 @@ export function Login({ onDone }: { onDone: () => void }) {
           {t.login.otherEmail}
         </button>
       </div>
+      <MarkFooter />
+    </div>
+  );
+}
+
+/** Black area of the login screen: the large wordmark and one sentence. */
+function LoginBand() {
+  return (
+    <div class="band login-band">
+      <span class="login-wordmark" role="img" aria-label="commns" dangerouslySetInnerHTML={{ __html: wordmark }} />
+      <p class="statement statement-login">{t.login.statement}</p>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { ProgressHero } from "../components/ProgressHero";
 import { DayStrip } from "../components/DayStrip";
 import { CheckInForm } from "../components/CheckInForm";
 import { ErrorState, TodaySkeleton } from "../components/States";
-import { dayLines, habitOrder, rules, t, formatDate, formatDay } from "../strings";
+import { habitOrder, rules, t, formatDate } from "../strings";
 
 export function Today({ refreshKey }: { refreshKey: number }) {
   const backend = useBackend();
@@ -44,12 +44,6 @@ export function Today({ refreshKey }: { refreshKey: number }) {
     <div class="screen today" aria-busy={data.status === "loading"}>
       <ProgressHero p={p} />
 
-      {p.dayNo >= 1 && p.dayNo <= p.totalDays && dayLines[p.dayNo - 1] && (
-        <p class="day-line" aria-label={t.dayLine(p.dayNo)}>
-          {dayLines[p.dayNo - 1]}
-        </p>
-      )}
-
       {d.incoming.length > 0 && (
         <a class="notice" href="#/week">
           <span>
@@ -71,14 +65,13 @@ export function Today({ refreshKey }: { refreshKey: number }) {
 
       {formDay && (
         <div class="form-wrap">
-          <div class="form-meta">
-            <span class="muted">{formatDay(formDay)}</span>
-            {showYesterday && (
+          {showYesterday && (
+            <div class="form-meta">
               <button type="button" class="link" onClick={() => setTarget("today")}>
                 {t.yesterday.back}
               </button>
-            )}
-          </div>
+            </div>
+          )}
           <CheckInForm
             key={formDay}
             config={d.config}

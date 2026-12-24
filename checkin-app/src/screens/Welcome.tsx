@@ -34,7 +34,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
   return (
     <div class="screen auth">
-      <header class="page-head">
+      <header class="page-head band">
         <h1 class="disp page-title">{t.welcome.title}</h1>
         <p class="page-sub">{t.welcome.intro}</p>
       </header>

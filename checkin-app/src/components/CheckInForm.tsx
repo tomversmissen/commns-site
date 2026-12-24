@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { dailyRuleOrder, rules, t, type DailyRuleKey } from "../strings";
+import { dailyRuleOrder, formatDay, rules, t, type DailyRuleKey } from "../strings";
 import { useBackend } from "../backend";
 import { allMet } from "../lib/progress";
 import type { CheckIn, CheckInItems, ChallengeConfig, WorkoutWeek } from "../backend/types";
@@ -35,6 +35,7 @@ export function CheckInForm({ config, day, which, existing, workoutWeek, onSaved
 
   const editUntil = `${which === "today" ? "morgen" : "vandaag"} ${formatMinutes(config.graceMinutes)}`;
   const title = which === "today" ? t.form.titleToday : t.form.titleYesterday;
+  const dateLabel = which === "today" ? formatDay(day) : `${t.form.titleYesterday}, ${formatDay(day)}`;
   const all = dailyRuleOrder.every((k) => items[k]);
   // The week count as it would be after saving (the progress only knows what is saved).
   const savedWorkout = existing?.items.workout === true;
@@ -105,27 +106,26 @@ export function CheckInForm({ config, day, which, existing, workoutWeek, onSaved
 
   return (
     <form class="card checkin" onSubmit={submit} aria-labelledby="ci-title" noValidate>
-      <p class="lbl">{title}</p>
-      <h2 id="ci-title" class="sr-only">
-        {title}
+      <h2 id="ci-title" class="lbl form-date">
+        <span class="sr-only">{title}: </span>
+        {dateLabel}
       </h2>
       <div class="rules" role="group" aria-label={t.form.daily}>
         {dailyRuleOrder.map((k) => (
           <RuleToggle key={k} rule={k} on={items[k]} onToggle={() => setItems((cur) => ({ ...cur, [k]: !cur[k] }))} />
         ))}
+        {workoutWeek && (
+          <RuleToggle
+            rule="workouts"
+            on={items.workout}
+            onToggle={() => setItems((cur) => ({ ...cur, workout: !cur.workout }))}
+            extra={workoutLine(items.workout)}
+          />
+        )}
       </div>
 
       {!all && <p class="hint">{t.form.notAllHint}</p>}
-
-      {workoutWeek && (
-        <div class="workout-block" role="group" aria-labelledby="ci-workout-title">
-          <p class="lbl" id="ci-workout-title">{t.form.workoutTitle}</p>
-          <div class="rules">
-            <RuleToggle rule="workouts" on={items.workout} onToggle={() => setItems((cur) => ({ ...cur, workout: !cur.workout }))} />
-          </div>
-          <p class="small muted workout-count" aria-live="polite">{workoutLine(items.workout)}</p>
-        </div>
-      )}
+      {!workoutWeek && <p class="hint">{t.form.workoutNone}</p>}
 
       <button class="btn" type="submit" disabled={saving}>
         {saving ? t.form.submitting : existing ? t.form.update : t.form.submit}
@@ -142,32 +142,47 @@ function pick(list: string[], day: IsoDate): string {
   return list[Number(day.slice(8, 10)) % list.length];
 }
 
-function RuleToggle({ rule, on, onToggle }: { rule: DailyRuleKey | "workouts"; on: boolean; onToggle: () => void }) {
+/**
+ * One habit: tap the name, the short line or the arrow to open the longer explanation.
+ * Only the switch turns the habit on or off.
+ */
+function RuleToggle({ rule, on, onToggle, extra }: { rule: DailyRuleKey | "workouts"; on: boolean; onToggle: () => void; extra?: string }) {
   const [open, setOpen] = useState(false);
   const id = `rule-${rule}`;
   return (
     <div class={`rule ${on ? "rule-on" : ""}`}>
-      <button type="button" role="switch" aria-checked={on} class="rule-switch" onClick={onToggle} id={id}>
-        <span class="rule-text">
-          <span class="rule-name">{rules[rule].name}</span>
-          <span class="rule-short">{rules[rule].short}</span>
-        </span>
-        <span class="track" aria-hidden="true">
-          <span class="thumb" />
-        </span>
-      </button>
-      <button
-        type="button"
-        class="rule-more"
-        aria-expanded={open}
-        aria-controls={`${id}-explain`}
-        onClick={() => setOpen(!open)}
-      >
-        {t.form.explain}
-        <span aria-hidden="true" class={`caret ${open ? "caret-open" : ""}`}>
-          ›
-        </span>
-      </button>
+      <div class="rule-row">
+        <button type="button" class="rule-info" aria-expanded={open} aria-controls={`${id}-explain`} onClick={() => setOpen(!open)}>
+          <span class="rule-name">
+            {rules[rule].name}
+            <svg class={`caret ${open ? "caret-open" : ""}`} viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+              <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </span>
+          <span class="rule-short" id={`${id}-short`}>
+            {rules[rule].short}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={rules[rule].name}
+          aria-describedby={`${id}-short`}
+          class="rule-switch"
+          onClick={onToggle}
+          id={id}
+        >
+          <span class="track" aria-hidden="true">
+            <span class="thumb" />
+          </span>
+        </button>
+      </div>
+      {extra && (
+        <p class="rule-extra" aria-live="polite">
+          {extra}
+        </p>
+      )}
       <p id={`${id}-explain`} class="rule-explain" hidden={!open}>
         {rules[rule].explain}
       </p>

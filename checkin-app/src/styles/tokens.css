@@ -2,11 +2,21 @@
   DESIGN TOKENS — the only place where colours, fonts, radii, spacing and type sizes live.
 
   Values from Sam's brand book (Figma "COMMNS BRANDING"), worked out for the web in
-  commons-workspace/work/brand/huisstijl-web.md (24 December 2026, still a proposal).
+  commons-workspace/work/brand/huisstijl-web.md (version 2, variant A, approved by Steffen on 24 December 2026).
   Helvetica LT Pro is the brand font. It is a paid font: no font files in this public repo
   and no CDN fonts until the web licence is settled. The fallbacks are on the device already.
   The wordmark is Sam's vector (src/assets/commns-woordmerk.svg), never a font.
 */
+
+/* Source Serif 4 (SIL Open Font License, see src/assets/SourceSerif4-OFL.txt), self-hosted. Only for the
+   one statement line per screen: the line of the day and the sentence on the login screen. */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/source-serif-4-latin-400-normal.woff2") format("woff2");
+}
 
 :root {
   color-scheme: light;
@@ -30,6 +40,7 @@
   /* Type */
   --font-text: "Helvetica LT Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-display: var(--font-text);
+  --font-statement: "Source Serif 4", Georgia, serif;
 
   --fs-xs: 12px;
   --fs-sm: 14px;
@@ -55,7 +66,7 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 72px;
-  --gutter: max(5vw, 18px);
+  --gutter: 20px;
   --content-max: 560px;
 
   /* Motion */

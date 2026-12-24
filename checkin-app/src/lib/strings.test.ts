@@ -19,6 +19,8 @@ describe("texts", () => {
       expect(line).not.toMatch(/\.$/);
     }
     expect(t.week.questions).toHaveLength(4);
-    for (const r of Object.values(rules)) expect(r.short.length).toBeLessThanOrEqual(55);
+    for (const r of Object.values(rules)) expect(r.short.length).toBeLessThan(38);
+    // Brand style: a line of the day stays under 70 characters, so it fits in 4 lines at 32px.
+    for (const line of dayLines) expect(line.length).toBeLessThan(70);
   });
 });

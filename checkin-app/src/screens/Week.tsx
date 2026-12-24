@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useBackend } from "../backend";
 import { useAsync } from "../lib/useAsync";
 import { ErrorState, TodaySkeleton } from "../components/States";
-import { errorText, formatShort, rules, t } from "../strings";
-import type { ClaimDecision, ClaimView, IncomingClaim, ParticipantRef, Progress, WeekProgress } from "../backend/types";
+import { errorText, formatShort, t } from "../strings";
+import type { ClaimDecision, ClaimView, IncomingClaim, ParticipantRef, Progress, WeekProgress, WorkoutWeek } from "../backend/types";
 
 export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
   const backend = useBackend();
@@ -31,10 +31,10 @@ export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged:
 
   return (
     <div class="screen week" aria-busy={data.status === "loading"}>
-      <header class="page-head">
-        <p class="lbl">{t.week.kicker}</p>
+      <header class="page-head band">
+        <p class="lbl">{current ? t.week.range(formatShort(current.start), formatShort(current.end)) : t.week.kicker}</p>
         <h1 class="disp page-title">{current ? t.week.title(current.weekNo) : t.week.titleNone}</h1>
-        <p class="page-sub">{rules.people.short}</p>
+        <p class="page-sub">{t.week.sub}</p>
       </header>
 
       {incoming.length > 0 && (
@@ -66,6 +66,7 @@ export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged:
             isCurrent={w === current}
             claims={claims.filter((c) => c.weekNo === w.weekNo)}
             progress={progress}
+            workouts={progress.workouts.find((x) => x.weekNo === w.weekNo) ?? null}
             expiryHours={config.claimExpiryHours}
             maxClaims={config.maxClaimsPerWeek}
             onCreated={reload}
@@ -146,12 +147,13 @@ interface WeekCardProps {
   isCurrent: boolean;
   claims: ClaimView[];
   progress: Progress;
+  workouts: WorkoutWeek | null;
   expiryHours: number;
   maxClaims: number;
   onCreated: () => void;
 }
 
-function WeekCard({ week, isCurrent, claims, expiryHours, maxClaims, onCreated }: WeekCardProps) {
+function WeekCard({ week, isCurrent, claims, workouts, expiryHours, maxClaims, onCreated }: WeekCardProps) {
   const backend = useBackend();
   const canClaim = isCurrent && week.state !== "met";
   const activeClaims = claims.filter((c) => c.status !== "expired" && c.status !== "declined" && c.status !== "admin_rejected");
@@ -168,6 +170,21 @@ function WeekCard({ week, isCurrent, claims, expiryHours, maxClaims, onCreated }
         </div>
         <span class={`state-chip state-${week.state}`}>{t.week.state[week.state]}</span>
       </div>
+
+      {week.state !== "future" && (
+        <dl class="week-data">
+          {workouts && workouts.target > 0 && (
+            <div>
+              <dt class="lbl">{t.week.dataWorkouts}</dt>
+              <dd>{t.week.workoutsValue(workouts.count, workouts.target)}</dd>
+            </div>
+          )}
+          <div>
+            <dt class="lbl">{t.week.dataPeople}</dt>
+            <dd>{claims.find((c) => c.status === "confirmed" || c.status === "admin_approved")?.otherName ?? t.week.peopleNone}</dd>
+          </div>
+        </dl>
+      )}
 
       {claims.length > 0 && (
         <ul class="claims">

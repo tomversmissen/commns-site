@@ -40,7 +40,7 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
 
   return (
     <div class="screen admin" aria-busy={data.status === "loading"}>
-      <header class="page-head">
+      <header class="page-head band">
         <h1 class="disp page-title">{t.admin.title}</h1>
         <p class="page-sub">{t.admin.sub}</p>
       </header>

@@ -1,3 +1,4 @@
+import { MarkFooter } from "../components/MarkFooter";
 import { useState } from "preact/hooks";
 import { useBackend } from "../backend";
 import { useAsync } from "../lib/useAsync";
@@ -16,7 +17,7 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
 
   return (
     <div class="screen me" aria-busy={data.status === "loading"}>
-      <header class="page-head">
+      <header class="page-head band">
         <h1 class="disp page-title">{t.me.title}</h1>
       </header>
 
@@ -53,6 +54,7 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
       </div>
 
       <DeleteAccount onDeleted={onDeleted} />
+      <MarkFooter />
     </div>
   );
 }
