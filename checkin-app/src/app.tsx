@@ -10,6 +10,7 @@ import { Login } from "./screens/Login";
 import { Welcome } from "./screens/Welcome";
 import { ErrorState, Placeholder, TodaySkeleton } from "./components/States";
 import { MockBar } from "./components/MockBar";
+import wordmark from "./assets/commns-woordmerk.svg?raw";
 import { t } from "./strings";
 
 type Route = "today" | "week" | "feedback" | "me" | "privacy" | "admin";
@@ -95,9 +96,7 @@ export function App() {
     <BackendContext.Provider value={backend ?? null}>
       {backend && IS_MOCK && <MockBar backend={backend as MockBackend} key={refreshKey} />}
       <header class="top">
-        <a class="wordmark" href="#/" aria-label="commns, naar vandaag">
-          {t.brand}
-        </a>
+        <a class="wordmark" href="#/" aria-label="commns, naar vandaag" dangerouslySetInnerHTML={{ __html: wordmark }} />
         <span class="lbl muted">{t.challenge}</span>
       </header>
       <main id="main">{screen}</main>

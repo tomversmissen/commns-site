@@ -36,14 +36,14 @@ select {
 }
 .disp {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: var(--tracking-display);
   line-height: 0.95;
 }
 .lbl {
   font-family: var(--font-text);
   font-size: var(--fs-xs);
-  font-weight: 500;
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: var(--tracking-label);
   margin: 0;
@@ -67,12 +67,14 @@ select {
   padding: var(--space-4) var(--gutter) 0;
 }
 .wordmark {
-  font: 800 30px/1 var(--font-logo);
-  font-style: italic;
-  font-stretch: 125%;
-  letter-spacing: -0.04em;
+  display: block;
   color: var(--c-ink);
-  text-decoration: none;
+  line-height: 0;
+}
+.wordmark svg {
+  display: block;
+  height: 24px;
+  width: auto;
 }
 main {
   max-width: var(--content-max);
@@ -102,7 +104,7 @@ main {
   place-items: center;
   min-height: 56px;
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--c-muted);
   text-decoration: none;
   position: relative;
@@ -138,7 +140,7 @@ main {
 }
 .hero-small {
   margin: 0;
-  font: 600 var(--fs-lg) / 1.35 var(--font-display);
+  font: 400 var(--fs-lg) / 1.35 var(--font-display);
   letter-spacing: -0.01em;
   color: var(--c-soft);
   max-width: 34ch;
@@ -189,7 +191,7 @@ main {
 }
 .notice b {
   display: block;
-  font-weight: 600;
+  font-weight: 400;
 }
 .notice-sub {
   display: block;
@@ -199,7 +201,7 @@ main {
 .notice-cta {
   flex: none;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 400;
 }
 .prompt {
   display: flex;
@@ -213,7 +215,7 @@ main {
 }
 .prompt p {
   margin: 0;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 /* ---------- Cards / form ---------- */
@@ -292,7 +294,7 @@ main {
   max-width: 32ch;
 }
 .rule-name {
-  font: 600 var(--fs-lg) / 1.2 var(--font-display);
+  font: 400 var(--fs-lg) / 1.2 var(--font-display);
   letter-spacing: -0.015em;
 }
 .track {
@@ -365,7 +367,7 @@ main {
 }
 .field label {
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 400;
 }
 .field input,
 .field textarea {
@@ -393,7 +395,7 @@ main {
   min-height: 56px;
   background: var(--c-ink);
   color: var(--c-on-ink);
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
   transition: opacity var(--dur-fast);
 }
@@ -409,7 +411,7 @@ main {
   min-height: 44px;
   padding: 0 var(--space-5);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
 }
 .link {
@@ -459,7 +461,7 @@ main {
 }
 .chip {
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 400;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--c-line);
@@ -516,10 +518,11 @@ main {
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .cell-complete {
+  font-weight: 700;
   background: var(--c-ink);
   color: var(--c-on-ink);
 }
@@ -541,7 +544,7 @@ main {
 .cell-future {
   box-shadow: inset 0 0 0 1px var(--c-line);
   color: var(--c-muted);
-  font-weight: 500;
+  font-weight: 400;
 }
 .cell-today {
   outline: 2px solid var(--c-ink);
@@ -583,7 +586,7 @@ main {
 }
 .week-met {
   color: var(--c-ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 .week-unmet,
 .week-none,
@@ -621,7 +624,7 @@ main {
   gap: var(--space-4);
 }
 .rules-intro dt {
-  font: 600 var(--fs-lg) / 1.2 var(--font-display);
+  font: 400 var(--fs-lg) / 1.2 var(--font-display);
   letter-spacing: -0.015em;
 }
 .rules-intro dd {
@@ -651,7 +654,7 @@ main {
 }
 .state-text {
   margin: 0;
-  font: 600 var(--fs-lg) / 1.4 var(--font-display);
+  font: 400 var(--fs-lg) / 1.4 var(--font-display);
   max-width: 34ch;
 }
 .sk {
@@ -751,7 +754,7 @@ main {
   padding: 0 var(--space-5);
   background: var(--c-ink);
   color: var(--c-on-ink);
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
 }
 
@@ -773,7 +776,7 @@ main {
   background: var(--c-ink);
   color: var(--c-on-ink);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 400;
 }
 .tabs a[aria-current="page"] .badge {
   background: var(--c-on-ink);
@@ -799,7 +802,7 @@ main {
 }
 .incoming-body {
   margin: 0;
-  font: 600 var(--fs-lg) / 1.35 var(--font-display);
+  font: 400 var(--fs-lg) / 1.35 var(--font-display);
   letter-spacing: -0.01em;
 }
 .quote {
@@ -832,13 +835,13 @@ main {
 }
 .week-card-title {
   margin: 0;
-  font: 700 var(--fs-lg) / 1.2 var(--font-display);
+  font: 400 var(--fs-lg) / 1.2 var(--font-display);
   letter-spacing: -0.015em;
 }
 .state-chip {
   flex: none;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   padding: 5px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--c-line);
@@ -873,7 +876,7 @@ main {
   font-size: var(--fs-sm);
 }
 .claim-name {
-  font-weight: 600;
+  font-weight: 400;
 }
 .claim-status {
   color: var(--c-soft);
@@ -882,7 +885,7 @@ main {
 .claim-confirmed .claim-status,
 .claim-admin_approved .claim-status {
   color: var(--c-ink);
-  font-weight: 600;
+  font-weight: 400;
 }
 .claim-hint {
   grid-column: 1 / -1;
@@ -895,7 +898,7 @@ main {
 }
 .claim-form-title {
   margin: 0;
-  font: 600 var(--fs-md) / 1.3 var(--font-display);
+  font: 400 var(--fs-md) / 1.3 var(--font-display);
 }
 .claim-form .link {
   justify-self: start;
@@ -916,7 +919,7 @@ main {
   border-radius: var(--radius-pill);
   background: var(--c-paper);
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
 }
 .chosen {
@@ -927,7 +930,7 @@ main {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--c-bg);
-  font-weight: 600;
+  font-weight: 400;
 }
 .field input[type="search"] {
   width: 100%;
@@ -951,7 +954,7 @@ main {
   padding: 0;
   margin-bottom: var(--space-2);
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kind-options {
   display: flex;
@@ -1017,7 +1020,7 @@ main {
 }
 .facts dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 400;
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -1056,7 +1059,7 @@ main {
   cursor: default;
 }
 .code-input {
-  font: 600 28px/1 var(--font-display) !important;
+  font: 400 28px/1 var(--font-display) !important;
   letter-spacing: 0.3em;
   text-align: center;
 }
@@ -1068,7 +1071,7 @@ main {
   margin: 0 calc(var(--space-3) * -1);
   border-radius: var(--radius-md);
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 400;
 }
 .check-row:has(input:checked) {
   background: var(--c-bg);
@@ -1103,7 +1106,7 @@ main {
   font-size: 12px;
 }
 .mock-tag {
-  font-weight: 700;
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -1167,11 +1170,11 @@ main {
 }
 .admin-summary dd {
   margin: 0;
-  font: 700 var(--fs-lg) / 1.1 var(--font-display);
+  font: 400 var(--fs-lg) / 1.1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 .admin-claim-line {
-  font-weight: 600;
+  font-weight: 400;
 }
 .admin-input {
   width: 100%;

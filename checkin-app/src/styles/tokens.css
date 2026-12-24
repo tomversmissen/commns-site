@@ -1,54 +1,49 @@
 /*
   DESIGN TOKENS — the only place where colours, fonts, radii, spacing and type sizes live.
 
-  Current values are taken from the commns.nl landing page (monochrome: black, white, greys;
-  Inter Tight for display, Inter for text, the custom italic wordmark font).
-  When Sam's branding arrives, change this file only. Every screen reads from these variables.
+  Values from Sam's brand book (Figma "COMMNS BRANDING"), worked out for the web in
+  commons-workspace/work/brand/huisstijl-web.md (24 December 2026, still a proposal).
+  Helvetica LT Pro is the brand font. It is a paid font: no font files in this public repo
+  and no CDN fonts until the web licence is settled. The fallbacks are on the device already.
+  The wordmark is Sam's vector (src/assets/commns-woordmerk.svg), never a font.
 */
-
-@font-face {
-  font-family: "Commns Logo";
-  src: url("../assets/commns-logo.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: block;
-}
 
 :root {
   color-scheme: light;
 
   /* Colour */
-  --c-ink: #0b0b0b;          /* text, primary buttons, complete days */
+  --c-ink: #161616;          /* near black: text, primary buttons, complete days */
   --c-paper: #ffffff;        /* cards */
-  --c-bg: #f3f3f1;           /* page background */
-  --c-line: #d9d9d6;         /* borders, empty slider track */
-  --c-muted: #8a8a86;        /* secondary text, missed days */
-  --c-soft: #4a4a47;         /* body text on light */
-  --c-missed: #e6e6e2;       /* missed day fill: deliberately not red */
-  --c-on-ink: #ffffff;
-  --c-on-ink-muted: #a5a5a0;
-  --c-focus: #0b0b0b;
+  --c-bg: #e4e3e0;           /* light grey: page background */
+  --c-line: #cfcdc8;         /* dividers, never the only cue */
+  --c-muted: #595752;        /* secondary text, missed days (AA on white, grey and missed) */
+  --c-soft: #3d3b37;         /* body text on light */
+  --c-missed: #d3d1cb;       /* missed day fill: deliberately not red */
+  --c-on-ink: #e4e3e0;
+  --c-on-ink-muted: #a9a69e;
+  --c-focus: #161616;
+  --c-accent: #eaf173;       /* lime: only on near black, never as a large area */
+  --c-track-on-ink: #6b6964; /* empty progress bar on near black */
+  --c-field: #7f7c75;        /* border of inputs and of a switch that is off */
   --c-error: #8a2a1e;        /* form errors only, never for a missed day */
 
   /* Type */
-  --font-display: "Inter Tight Variable", "Inter Tight", Inter, system-ui, sans-serif;
-  --font-text: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-logo: "Commns Logo", "Inter Tight Variable", sans-serif;
+  --font-text: "Helvetica LT Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-text);
 
   --fs-xs: 12px;
   --fs-sm: 14px;
   --fs-md: 16px;
-  --fs-lg: 19px;
-  --fs-xl: clamp(26px, 7vw, 36px);
-  --fs-hero: clamp(36px, 10vw, 52px);
-  --tracking-display: -0.035em;
-  --tracking-label: 0.08em;
+  --fs-lg: 20px;
+  --fs-xl: clamp(28px, 8vw, 34px);
+  --fs-hero: clamp(40px, 12.3vw, 52px);
+  --tracking-display: -0.02em;
+  --tracking-label: 0.06em;
 
   /* Shape */
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 14px;
+  --radius-lg: 6px;
   --radius-pill: 999px;
 
   /* Space */
