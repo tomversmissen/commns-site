@@ -48,6 +48,14 @@ export function Week({ refreshKey, onChanged }: { refreshKey: number; onChanged:
         </section>
       )}
 
+      {current && t.week.questions[current.weekNo - 1] && (
+        <section class="card question" aria-labelledby="question-title">
+          <h2 id="question-title" class="lbl">{t.week.questionTitle}</h2>
+          <p class="muted small">{t.week.questionHint}</p>
+          <p class="question-text">{t.week.questions[current.weekNo - 1]}</p>
+        </section>
+      )}
+
       {progress.archived && <p class="state-text">{t.archive.weekClosed}</p>}
 
       <section class="weeks" aria-label="Weken">

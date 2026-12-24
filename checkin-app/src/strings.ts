@@ -7,8 +7,10 @@ export type DailyRuleKey = "mornings" | "foods" | "hours" | "steps";
 
 /**
  * short: always visible under the name. explain: the longer text behind "Uitleg".
- * DRAFT 24 December 2026, not approved by Steffen yet. The exact rules (what counts as a
- * full meal, how many work hours, what counts as a training) are still open questions.
+ * Rules confirmed by Steffen on 24 December 2026: nothing ultra-processed (processed is fine),
+ * no social media the first 3 hours after getting up (every day), a training is at least
+ * 45 minutes (a brisk walk does not count, the run on 2 January does), getting to know someone
+ * online or by chatting counts, mornings also at the weekend.
  */
 export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string; short: string; explain: string }> = {
   mornings: {
@@ -18,13 +20,13 @@ export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string;
   },
   foods: {
     name: "common food",
-    short: "Elke maaltijd volwaardig.",
-    explain: "Elke maaltijd is een echte maaltijd, geen snelle hap tussendoor. Tip: bedenk 's ochtends al wat je vandaag eet, dan hoef je onderweg niet te kiezen.",
+    short: "Niets ultrabewerkt.",
+    explain: "Bewerkt mag gewoon, zoals brood, kaas of yoghurt. Ultrabewerkt niet: denk aan chips, frisdrank, snoep, kant-en-klaarmaaltijden en vleesvervangers met een lange lijst onbekende ingrediënten. Tip: herken je de helft van de ingrediënten niet, laat het dan liggen.",
   },
   hours: {
     name: "common hours",
-    short: "De eerste werkuren geen social media.",
-    explain: "In je eerste werkuren open je geen social media. Tip: haal de apps van je beginscherm of zet een focusstand aan tot je eerste pauze.",
+    short: "De eerste 3 uur na het opstaan geen social media.",
+    explain: "De eerste 3 uur nadat je opstaat open je geen social media, ook op je vrije dagen. Tip: haal de apps van je beginscherm of zet een focusstand aan die vanzelf stopt.",
   },
   steps: {
     name: "common steps",
@@ -35,51 +37,51 @@ export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string;
     name: "common workouts",
     short: "5 keer per week trainen.",
     explain:
-      "Vijf trainingen per week, van zaterdag tot en met vrijdag. Vink elke dag aan of je trainde; een dag zonder training telt gewoon als compleet. Tip: zet je trainingen aan het begin van de week in je agenda.",
+      "Vijf trainingen per week, van zaterdag tot en met vrijdag. Een training duurt minstens 45 minuten; een stevige wandeling telt niet, de run van 2 januari wel. Vink elke dag aan of je trainde, een dag zonder training telt gewoon als compleet. Tip: zet je trainingen aan het begin van de week in je agenda.",
   },
   people: {
     name: "common people",
     short: "Elke week één nieuw iemand leren kennen.",
     explain:
-      "Elke week leer je minstens één nieuw iemand uit de community kennen, en die persoon bevestigt het in de app. Tip: vraag iemand mee voor een wandeling of koffie, of sluit aan bij een meetup.",
+      "Elke week leer je minstens één nieuw iemand uit de community kennen, en die persoon bevestigt het in de app. Online telt ook: even appen en elkaar echt leren kennen is genoeg. Tip: vraag iemand mee voor koffie of een training, of stuur iemand uit de groep een berichtje.",
   },
 };
 
 /**
  * One line per challenge day (day 1 = Saturday 2 January, day 30 = Sunday 31 January).
- * Own words, no quotes from famous people. DRAFT 24 December 2026, not approved by Steffen yet.
+ * Own words, no quotes from famous people, no full stop at the end (Steffen, 24 December 2026).
  */
 export const dayLines: string[] = [
-  "Dag één. Je hoeft het niet alleen te doen.",
-  "Zondag telt ook. Zeker zondag.",
-  "Eerste maandag. De wekker weet nog van niks.",
-  "Zin komt meestal pas na het opstaan.",
-  "Halverwege de week. Je stappen tellen gewoon door.",
-  "Wie heb je deze week leren kennen? Je hebt nog tot en met morgen.",
-  "Laatste dag van week één. Zit je al op vijf trainingen?",
-  "Week twee. Het nieuwe is eraf, nu wordt het een gewoonte.",
-  "Een rustdag van training is geen rustdag van je stappen.",
-  "Tweede maandag. Al een stuk minder vreemd dan de eerste.",
-  "Ergens vinkt iemand nu precies hetzelfde aan als jij.",
-  "Een echte maaltijd is ook een kleine overwinning.",
-  "Je telefoon kan wachten. Hij is het gewend.",
-  "Einde van week twee. Bijna de helft, en je bent er nog.",
-  "Halverwege. Kijk vandaag eens naar wat je al hebt gedaan.",
-  "Zondag voor zessen op. Je bent niet de enige, beloofd.",
-  "Blue Monday? Wij noemen het gewoon maandag.",
-  "Ergens in de community zit iemand die je nog niet kent. Nog wel.",
-  "Rond deze tijd stoppen de meeste voornemens. Goed dat dit geen voornemen is.",
-  "Twee derde gedaan. Niet slecht voor iemand die in december nog twijfelde.",
-  "Laatste dag van week drie. Nog een training te gaan? Dan weet je wat je vanavond doet.",
-  "De laatste week begint. Vanaf hier is het vooral doorgaan.",
-  "Je hoeft niet elke dag zin te hebben. Inchecken is genoeg.",
-  "Laatste maandag van de challenge. Die wekker kent je inmiddels.",
-  "Een wandeling met iemand nieuw: stappen en common people in één keer.",
-  "Nog vijf dagen. Je weet inmiddels precies hoe het moet.",
-  "Wat nu vanzelf gaat, kostte je een maand geleden nog moeite.",
-  "Laatste weekdoel vandaag. Daarna nog twee dagen.",
-  "Geen weekdoel meer. Alleen jij, je vier vinkjes en morgen.",
-  "Laatste dag. Je deed het niet alleen, en dat was precies de bedoeling.",
+  "Dag 1, en je doet het niet alleen",
+  "Ook op zondag om 6 uur op, respect",
+  "Eerste maandag, gewoon doen",
+  "Niemand heeft om 6 uur zin, je staat toch op",
+  "Woensdag, de week is al half voorbij",
+  "Al iemand nieuw leren kennen deze week? Je hebt nog tot en met morgen",
+  "Laatste dag van week 1, staan je 5 trainingen erop?",
+  "Week 2, nu begint het pas echt",
+  "Geen training vandaag? Die 10.000 stappen moeten nog steeds",
+  "Maandag weer, je weet inmiddels hoe het werkt",
+  "Op dit moment vinkt iemand anders precies hetzelfde aan als jij",
+  "Boodschappen doen zonder ultrabewerkt spul is eigenlijk ook een sport",
+  "Je telefoon overleeft die eerste 3 uur echt wel",
+  "Week 2 zit erop, bijna de helft",
+  "Halverwege, kijk even terug wat je al gedaan hebt",
+  "Zondagochtend voor 6 uur op, je bent echt niet de enige",
+  "Blue Monday? Wij noemen het gewoon maandag",
+  "Er zitten nog genoeg mensen in de community die je nog niet kent",
+  "Rond deze tijd stoppen de meeste voornemens, goed dat dit geen voornemen is",
+  "Twee derde gedaan, en in december twijfelde je nog",
+  "Laatste dag van week 3, nog een training nodig? Dan weet je wat je vanavond doet",
+  "De laatste week, gewoon doorgaan nu",
+  "Geen zin vandaag? Komt meestal vanzelf als je eenmaal bezig bent",
+  "Laatste maandag van de challenge, die wekker ken je inmiddels wel",
+  "Ga eens trainen met iemand nieuw, workout en common people in één keer",
+  "Nog 5 dagen, dit kun je inmiddels met je ogen dicht",
+  "Wat nu vanzelf gaat, kostte een maand geleden nog moeite",
+  "Laatste weekdoel vandaag, daarna nog 2 dagen",
+  "Geen weekdoelen meer, alleen nog je vier vinkjes",
+  "Laatste dag, je hebt het niet alleen gedaan en dat was precies de bedoeling",
 ];
 
 export const dailyRuleOrder: DailyRuleKey[] = ["mornings", "foods", "hours", "steps"];
@@ -186,8 +188,22 @@ export const t = {
     submitting: "Bezig…",
     doneTitleAll: "Ingecheckt.",
     doneTitlePartial: "Ingecheckt.",
-    doneBodyAll: "Alle vier dagelijkse gewoontes gehaald. Goed bezig.",
-    doneBodyPartial: "Eerlijk ingevuld. Morgen is een nieuwe dag.",
+    /** A different reaction each day (picked by date, so it stays the same when you reload). */
+    doneAll: [
+      "Alle vier gehaald, lekker bezig",
+      "Weer een dag binnen",
+      "Zo, die staat",
+      "Alles aangevinkt, tot morgen",
+      "Vier van de vier, netjes",
+      "Weer gelukt, en je deed het niet alleen",
+      "Dag binnen, die pakt niemand je meer af",
+    ],
+    donePartial: [
+      "Eerlijk ingevuld, morgen weer een kans",
+      "Niet alles gelukt, je doet nog steeds gewoon mee",
+      "Eerlijk is eerlijk, morgen is een nieuwe dag",
+      "Ingevuld is ingevuld, morgen pak je de rest",
+    ],
     editUntil: (when: string) => `Aanpassen kan tot ${when}.`,
     edit: "Aanpassen",
     closed: "Deze dag is gesloten.",
@@ -208,6 +224,14 @@ export const t = {
     intro: "Leer elke week minstens één nieuw persoon uit de community kennen. Die persoon bevestigt het hier in de app.",
     range: (from: string, to: string) => `${from} – ${to}`,
     state: { future: "nog niet", open: "open", pending: "in afwachting", met: "gehaald", unmet: "niet gehaald" },
+    questionTitle: "Vraag van de week",
+    questionHint: "Weet je niet waar je moet beginnen? Vraag bijvoorbeeld:",
+    questions: [
+      "Wat wil jij deze maand eindelijk eens volhouden?",
+      "Hoe laat stond jij vanochtend op, eerlijk?",
+      "Wat is jouw favoriete training, en waarom?",
+      "Wat neem jij mee uit deze maand?",
+    ],
     lastDays: "30 en 31 januari hebben geen weekdoel voor common people en common workouts. De vier dagelijkse gewoontes gelden wel.",
     incomingTitle: (n: number) => (n === 1 ? "Iemand wacht op jouw bevestiging" : `${n} mensen wachten op jouw bevestiging`),
     incomingBody: (name: string, week: number) => `${name} zegt dat jullie elkaar in week ${week} hebben leren kennen.`,

@@ -73,7 +73,7 @@ export function CheckInForm({ config, day, which, existing, workoutWeek, onSaved
           <h2 id="ci-title" class="disp done-title">
             {ok ? t.form.doneTitleAll : t.form.doneTitlePartial}
           </h2>
-          <p class="muted">{ok ? t.form.doneBodyAll : t.form.doneBodyPartial}</p>
+          <p class="muted">{pick(ok ? t.form.doneAll : t.form.donePartial, day)}</p>
         </div>
         <ul class="chips" aria-label="Regels">
           {dailyRuleOrder.map((k) => (
@@ -135,6 +135,11 @@ export function CheckInForm({ config, day, which, existing, workoutWeek, onSaved
       </p>
     </form>
   );
+}
+
+/** The same reaction for the same day, a different one on other days. */
+function pick(list: string[], day: IsoDate): string {
+  return list[Number(day.slice(8, 10)) % list.length];
 }
 
 function RuleToggle({ rule, on, onToggle }: { rule: DailyRuleKey | "workouts"; on: boolean; onToggle: () => void }) {
