@@ -101,7 +101,7 @@ export function App() {
       {!(auth === "signed_out" && route !== "privacy" && !deleted) && (
         <header class="top">
           <a class="wordmark" href="#/" aria-label="commns, naar vandaag" dangerouslySetInnerHTML={{ __html: wordmark }} />
-          {ready && (route === "today" || route === "week") && (
+          {ready && (route === "today" || route === "week" || route === "me" || route === "feedback") && (
             <span class="top-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: mark }} />
           )}
         </header>
