@@ -1,0 +1,83 @@
+/*
+  DESIGN TOKENS — the only place where colours, fonts, radii, spacing and type sizes live.
+
+  Values from Sam's brand book (Figma "COMMNS BRANDING"), worked out for the web in
+  commons-workspace/work/brand/huisstijl-web.md (version 2, variant A, approved by Steffen on 24 December 2026).
+  Helvetica LT Pro is the brand font. It is a paid font: no font files in this public repo
+  and no CDN fonts until the web licence is settled. The fallbacks are on the device already.
+  The wordmark is Sam's vector (src/assets/commns-woordmerk.svg), never a font.
+*/
+
+/* Source Serif 4 (SIL Open Font License, see src/assets/SourceSerif4-OFL.txt), self-hosted. Only for the
+   one statement line per screen: the line of the day and the sentence on the login screen. */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/source-serif-4-latin-400-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+
+  /* Colour */
+  --c-ink: #161616;          /* near black: text, primary buttons, complete days */
+  --c-paper: #ffffff;        /* cards */
+  --c-bg: #e4e3e0;           /* light grey: page background */
+  --c-line: #cfcdc8;         /* dividers, never the only cue */
+  --c-muted: #595752;        /* secondary text, missed days (AA on white, grey and missed) */
+  --c-soft: #3d3b37;         /* body text on light */
+  --c-missed: #d3d1cb;       /* missed day fill: deliberately not red */
+  --c-on-ink: #e4e3e0;
+  --c-on-ink-muted: #a9a69e;
+  --c-focus: #161616;
+  --c-accent: #eaf173;       /* lime: only on near black, never as a large area */
+  --c-track-on-ink: #6b6964; /* empty progress bar on near black */
+  --c-field: #7f7c75;        /* border of inputs and of a switch that is off */
+  --c-error: #8a2a1e;        /* form errors only, never for a missed day */
+
+  /* Type */
+  --font-text: "Helvetica LT Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-text);
+  --font-statement: "Source Serif 4", Georgia, serif;
+
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: clamp(28px, 8vw, 34px);
+  --fs-hero: clamp(40px, 12.3vw, 52px);
+  --tracking-display: -0.02em;
+  --tracking-label: 0.06em;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-pill: 999px;
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --content-max: 560px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-slow: 900ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-slow: 0ms;
+  }
+}

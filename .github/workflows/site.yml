@@ -1,0 +1,78 @@
+# Builds and publishes www.commns.nl: the landing page as it is, plus the check-in app under /checkin/.
+#
+# Pull requests: only tests and a build (nothing is published).
+# Push to main: publish to GitHub Pages, but ONLY when both are set up (see supabase/README.md, go-live):
+#   1. Settings → Pages → Source: "GitHub Actions"
+#   2. Settings → Secrets and variables → Actions → Variables:
+#      VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY of the production project.
+#      These are public by design (they end up in the browser). Never put the service role / secret key here.
+# Until the variables exist the publish job is skipped and the current Pages setup keeps serving the site.
+
+name: Site
+
+on:
+  pull_request:
+    paths: ["checkin-app/**", "supabase/**", ".github/workflows/site.yml"]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: checkin-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: checkin-app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # A build without a Supabase project, to check that it compiles and contains no mock or third party code.
+      - run: npm run build
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: checkin-app/package-lock.json
+      - run: npm ci
+        working-directory: checkin-app
+      - run: checkin-app/scripts/build-site.sh _site
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
