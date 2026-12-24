@@ -27,7 +27,7 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
         <h2 id="consent-title" class="lbl">{t.me.consentTitle}</h2>
         <div class="consent-row">
           <div>
-            <b>{t.me.participation}</b>
+            <span class="consent-name">{t.me.participation}</span>
             {participation && <p class="muted small">{t.me.given(formatDate(participation.acceptedAt), participation.policyVersion)}</p>}
           </div>
         </div>

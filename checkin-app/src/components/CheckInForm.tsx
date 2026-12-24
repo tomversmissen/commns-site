@@ -90,7 +90,11 @@ export function CheckInForm({ config, day, which, existing, workoutWeek, onSaved
             </li>
           )}
         </ul>
-        {workoutWeek && <p class="small muted">{workoutLine(existing.items.workout)}</p>}
+        {workoutWeek && (
+          <p class="small muted done-workouts">
+            {rules.workouts.name}: {workoutLine(existing.items.workout)}
+          </p>
+        )}
         <p class="small">
           {t.form.feedbackAsk} <a class="link" href="#/feedback">{t.form.feedbackLink}</a>
         </p>
