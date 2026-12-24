@@ -106,11 +106,11 @@ Geldt voor het testproject en het productieproject. Het testproject `commns-chec
 
 ## 4. E-mail (SMTP)
 
-Zonder eigen mailserver stuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project, en kun je de mailteksten niet aanpassen. Voor echte deelnemers is eigen SMTP dus nodig. **De keuze voor een mailprovider is nog open.** Kies er een met verwerking in de EU en een verwerkersovereenkomst.
+Zonder eigen mailserver stuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project, en kun je de mailteksten niet aanpassen. Voor echte deelnemers is eigen SMTP dus nodig. **Advies: Brevo** (24 december 2026): gratis tot 300 mails per dag, servers in Frankrijk en Duitsland, host `smtp-relay.brevo.com`, poort 587. Sluit vóór livegang de verwerkersovereenkomst af en controleer de EU-opslag.
 
 1. **Afzender:** bijvoorbeeld `checkin@commns.nl`. Zet bij de DNS van commns.nl de records die de provider opgeeft voor **SPF** en **DKIM**, plus een **DMARC**-record (begin met `p=none` en een rapportadres). Zonder deze drie belandt de inlogmail vaak in spam.
 2. **Supabase → Authentication → Emails → SMTP Settings:** host, poort, gebruikersnaam en wachtwoord van de provider, afzendernaam `commns`. Dat wachtwoord vul je alleen in het Supabase-dashboard in, nooit in de repo of in een chat.
-3. **Rate limit:** na het koppelen staat Supabase op 30 mails per uur. Rond de start loggen tot 50 mensen tegelijk in, en elke "opnieuw sturen" telt mee. Zet vóór de uitnodigingen de deur uitgaan **Authentication → Rate Limits → emails per hour** op minstens 150 en houd het zo tot half januari.
+3. **Rate limit:** na het koppelen staat Supabase op 30 mails per uur. Er is geen maximum aan deelnemers meer, en elke "opnieuw sturen" telt mee. Reken met ongeveer 1,5 mail per nieuwe deelnemer. Het gratis Brevo-pakket (300 per dag) is dus genoeg voor zo'n 200 nieuwe deelnemers per dag; verwacht je er rond de start meer, neem dan voor januari een betaald pakket zonder daglimiet. Zet vóór de uitnodigingen **Authentication → Rate Limits → emails per hour** op 100 (gratis Brevo, zodat één drukke start niet de hele dag opmaakt) of 500 (betaald).
 4. **Templates** (Authentication → Emails → Templates): zet in **Magic link** en in **Confirm sign up** dezelfde tekst. Eenvoudig, geen afbeeldingen, één link:
 
    Onderwerp: `je inlogcode voor commns`
@@ -153,7 +153,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 - [ ] URL Configuration: Site URL en beide redirect-adressen
 - [ ] Email: OTP 1 uur, 6 cijfers; sessies zonder time-box; CAPTCHA uit
 - [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met code en link, getest met Gmail, Outlook en iCloud
-- [ ] Rate limit e-mail op minstens 150 per uur
+- [ ] Rate limit e-mail op 100 per uur (gratis Brevo) of 500 (betaald pakket)
 - [ ] Instellingen nagelopen: data, `claim_expiry_hours`, `max_claims_per_week`, `workouts_per_week`, `retention_delete_content_after`, `registration_open`, `max_participants` (zie Open besluiten)
 
 **Privacy**
