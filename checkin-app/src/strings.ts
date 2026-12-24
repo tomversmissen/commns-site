@@ -1,16 +1,19 @@
 // All text participants see. Dutch, calm, direct. The brand name is always lowercase: commns.
-// Rule names stay English (decided by Steffen).
+// Habit names stay English (decided by Steffen). Six habits (decision 15 December 2026): four every day,
+// common workouts (5 trainings a week) and common people (one new person a week).
+// The internal key "foods" stays; the name is "common food".
 
 export type DailyRuleKey = "mornings" | "foods" | "hours" | "steps";
 
-export const rules: Record<DailyRuleKey | "people", { name: string; explain: string }> = {
+export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string; explain: string }> = {
   mornings: { name: "common mornings", explain: "Elke dag voor 6:00 opstaan." },
-  foods: {
-    name: "common foods",
-    explain: "Volledig onbewerkt eten. Geen toegevoegde suikers, alleen zout. Honing mag.",
-  },
-  hours: { name: "common hours", explain: "De eerste drie uur na het opstaan geen social media." },
+  foods: { name: "common food", explain: "Elke maaltijd volwaardig." },
+  hours: { name: "common hours", explain: "De eerste werkuren geen social media." },
   steps: { name: "common steps", explain: "Elke dag 10.000 stappen." },
+  workouts: {
+    name: "common workouts",
+    explain: "Vijf dagen per week trainen. Vink elke dag aan of je hebt getraind. Een dag zonder training telt gewoon als compleet.",
+  },
   people: {
     name: "common people",
     explain:
@@ -19,6 +22,8 @@ export const rules: Record<DailyRuleKey | "people", { name: string; explain: str
 };
 
 export const dailyRuleOrder: DailyRuleKey[] = ["mornings", "foods", "hours", "steps"];
+/** The six habits in the order they are introduced. */
+export const habitOrder = [...dailyRuleOrder, "workouts", "people"] as const;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -60,8 +65,13 @@ export const t = {
     legendMissed: "gemist",
     legendToday: "vandaag",
     legendFuture: "nog niet",
+    legendWorkout: "getraind",
+    perWeek: "per week",
+    people: "people",
+    workouts: "workouts",
+    workoutCount: (n: number, target: number) => `${n}/${target}`,
     weekState: {
-      none: "geen weekopdracht",
+      none: "geen weekdoel",
       open: "open",
       pending: "in afwachting",
       met: "gehaald",
@@ -76,8 +86,11 @@ export const t = {
       missedPartial: "niet alles gehaald",
       future: "nog niet",
       today: "vandaag",
+      workout: "getraind",
     },
   },
+
+  rulesIntro: { title: "De zes gewoontes" },
 
   confirmations: {
     waiting: (n: number) => `${n} ${plural(n, "bevestiging wacht", "bevestigingen wachten")} op je`,
@@ -98,14 +111,20 @@ export const t = {
     met: "gehaald",
     notMet: "niet gehaald",
     optional: "optioneel",
+    daily: "Elke dag",
     notAllHint:
-      "Zet je niet alle vier aan, dan telt deze dag niet mee voor pre-launch member. Inchecken mag altijd, en je doet gewoon mee.",
+      "Zet je niet alle vier dagelijkse gewoontes aan, dan telt deze dag niet mee voor pre-launch member. Inchecken mag altijd, en je doet gewoon mee.",
+    workoutTitle: "Deze week",
+    workoutSwitch: "Getraind",
+    workoutCount: (n: number, target: number) => `${n} van ${target} trainingen deze week`,
+    workoutMet: (n: number, target: number) => `${n} van ${target} trainingen deze week. Weekdoel gehaald.`,
+    workoutNone: "30 en 31 januari hebben geen weekdoel voor common workouts.",
     submit: "Inchecken",
     update: "Opslaan",
     submitting: "Bezig…",
     doneTitleAll: "Ingecheckt.",
     doneTitlePartial: "Ingecheckt.",
-    doneBodyAll: "Alle vier gehaald. Goed bezig.",
+    doneBodyAll: "Alle vier dagelijkse gewoontes gehaald. Goed bezig.",
     doneBodyPartial: "Eerlijk ingevuld. Morgen is een nieuwe dag.",
     editUntil: (when: string) => `Aanpassen kan tot ${when}.`,
     edit: "Aanpassen",
@@ -127,7 +146,7 @@ export const t = {
     intro: "Leer elke week minstens één nieuw persoon uit de community kennen. Die persoon bevestigt het hier in de app.",
     range: (from: string, to: string) => `${from} – ${to}`,
     state: { future: "nog niet", open: "open", pending: "in afwachting", met: "gehaald", unmet: "niet gehaald" },
-    lastDays: "30 en 31 januari hebben geen weekopdracht. De dagelijkse regels gelden wel.",
+    lastDays: "30 en 31 januari hebben geen weekdoel voor common people en common workouts. De vier dagelijkse gewoontes gelden wel.",
     incomingTitle: (n: number) => (n === 1 ? "Iemand wacht op jouw bevestiging" : `${n} mensen wachten op jouw bevestiging`),
     incomingBody: (name: string, week: number) => `${name} zegt dat jullie elkaar in week ${week} hebben leren kennen.`,
     timeLeft: (h: number) => (h < 1 ? "nog minder dan een uur om te reageren" : `nog ${h} uur om te reageren`),
@@ -172,6 +191,7 @@ export const t = {
     body: (date: string) =>
       `Op ${date} zijn alle check-ins, feedback en common people-verzoeken verwijderd. Alleen je eindstand en je label zijn bewaard.`,
     weeks: (met: number, total: number) => `${met} van ${total} weken common people`,
+    workoutWeeks: (met: number, total: number) => `${met} van ${total} weken common workouts`,
     weekClosed: "De challenge is afgelopen en de verzoeken zijn verwijderd.",
   },
 
@@ -315,7 +335,7 @@ export const t = {
       finished_eligible: "klaar voor het label",
     } as Record<string, string>,
     daysLine: (complete: number, elapsed: number, missed: number) => `${complete} van ${elapsed} dagen compleet · ${missed} gemist`,
-    weeksLine: (met: number, total: number) => `weken ${met} van ${total}`,
+    weeksLine: (met: number, workoutsMet: number, total: number) => `people ${met}/${total} · workouts ${workoutsMet}/${total}`,
     afterMidnight: (days: string) => `Na middernacht ingevuld: ${days}`,
     noParticipation: "geen toestemming om mee te doen",
     adminTag: "beheerder",
@@ -337,6 +357,7 @@ export const t = {
       grace: "Gisteren invullen tot",
       expiry: "Bevestigen kan binnen",
       maxClaims: "Verzoeken per week",
+      workouts: "Trainingen per week",
       bothCount: "Telt voor beide",
     },
     yes: "ja",

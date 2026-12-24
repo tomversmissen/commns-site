@@ -6,7 +6,7 @@ import { ProgressHero } from "../components/ProgressHero";
 import { DayStrip } from "../components/DayStrip";
 import { CheckInForm } from "../components/CheckInForm";
 import { ErrorState, TodaySkeleton } from "../components/States";
-import { dailyRuleOrder, rules, t, formatDate, formatDay } from "../strings";
+import { habitOrder, rules, t, formatDate, formatDay } from "../strings";
 
 export function Today({ refreshKey }: { refreshKey: number }) {
   const backend = useBackend();
@@ -79,6 +79,7 @@ export function Today({ refreshKey }: { refreshKey: number }) {
             day={formDay}
             which={showYesterday ? "yesterday" : "today"}
             existing={showYesterday ? d.yesterdayCheckIn : d.todayCheckIn}
+            workoutWeek={p.workouts.find((w) => w.start <= formDay && formDay <= w.end) ?? null}
             onSaved={() => {
               setSaves((n) => n + 1);
               if (showYesterday) setTarget("today");
@@ -90,10 +91,10 @@ export function Today({ refreshKey }: { refreshKey: number }) {
       {p.status === "not_started" && (
         <section class="card rules-intro" aria-labelledby="rules-title">
           <h2 id="rules-title" class="lbl">
-            De vijf regels
+            {t.rulesIntro.title}
           </h2>
           <dl>
-            {[...dailyRuleOrder, "people" as const].map((k) => (
+            {habitOrder.map((k) => (
               <div key={k}>
                 <dt>{rules[k].name}</dt>
                 <dd>{rules[k].explain}</dd>
@@ -107,6 +108,9 @@ export function Today({ refreshKey }: { refreshKey: number }) {
         <section class="card stack" aria-labelledby="archive-title">
           <h2 id="archive-title" class="lbl">{t.archive.title}</h2>
           <p class="small">{t.archive.weeks(p.weeksMet ?? 0, d.config.commonPeopleWeeks)}</p>
+          {d.config.workoutsPerWeek > 0 && (
+            <p class="small">{t.archive.workoutWeeks(p.workoutWeeksMet ?? 0, d.config.commonPeopleWeeks)}</p>
+          )}
           <p class="muted small">{t.archive.body(formatDate(`${d.config.retentionDate}T12:00:00Z`))}</p>
         </section>
       )}

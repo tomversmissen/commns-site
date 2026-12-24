@@ -325,6 +325,13 @@ main {
   font-size: var(--fs-sm);
   color: var(--c-soft);
 }
+.workout-block {
+  display: grid;
+  gap: var(--space-3);
+}
+.workout-count {
+  margin: 0;
+}
 .field {
   display: grid;
   gap: 6px;
@@ -468,7 +475,7 @@ main {
 }
 .strip-row {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) 92px;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 100px;
   gap: 6px;
   align-items: center;
 }
@@ -514,11 +521,39 @@ main {
   outline: 2px solid var(--c-ink);
   outline-offset: 2px;
 }
+/* common workouts: a dot under the day number on days with a training */
+.cell-workout {
+  position: relative;
+}
+.cell-workout::after {
+  content: "";
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.legend .cell-workout::after {
+  bottom: 50%;
+  margin-bottom: -2px;
+  background: var(--c-ink);
+}
 .week-state {
-  font-size: 12px;
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
   line-height: 1.2;
   padding-left: var(--space-2);
+}
+.ws-line {
   color: var(--c-soft);
+}
+.ws-key {
+  color: var(--c-muted);
+  font-weight: 400;
 }
 .week-met {
   color: var(--c-ink);

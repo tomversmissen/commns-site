@@ -327,7 +327,7 @@ function PersonRow({ p, weeks, onChanged }: { p: AdminParticipant; weeks: number
       {p.participant && (
         <>
           <p class="small admin-numbers">
-            {t.admin.daysLine(s.complete, s.elapsed, s.missed)} · {t.admin.weeksLine(s.weeksMet, weeks)}
+            {t.admin.daysLine(s.complete, s.elapsed, s.missed)} · {t.admin.weeksLine(s.weeksMet, s.workoutWeeksMet, weeks)}
           </p>
           <div class="mini-grid" role="img" aria-label={t.admin.daysLine(s.complete, s.elapsed, s.missed)}>
             {p.progress.days.map((d) => (
@@ -498,6 +498,7 @@ function ConfigSection({ config }: { config: ChallengeConfig }) {
     [c.grace, formatMinutes(config.graceMinutes)],
     [c.expiry, t.admin.hours(config.claimExpiryHours)],
     [c.maxClaims, String(config.maxClaimsPerWeek)],
+    [c.workouts, String(config.workoutsPerWeek)],
     [c.bothCount, config.claimCountsForBoth ? t.admin.yes : t.admin.no],
     [t.admin.retention, formatDate(`${config.retentionDate}T12:00:00Z`)],
   ];

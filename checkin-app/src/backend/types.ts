@@ -7,7 +7,10 @@ export interface ChallengeConfig {
   endDate: IsoDate; // 2027-01-31
   timezone: string; // Europe/Amsterdam
   graceMinutes: number; // 720 = yesterday can be filled in until 12:00
-  commonPeopleWeeks: number; // 4
+  /** Weeks with a weekly goal (common people and common workouts): 4. */
+  commonPeopleWeeks: number;
+  /** common workouts: trainings needed per week (5). */
+  workoutsPerWeek: number;
   claimExpiryHours: number; // 48 (proposal, not confirmed)
   maxClaimsPerWeek: number; // 3 (proposal)
   claimCountsForBoth: boolean; // OPEN, default true
@@ -16,10 +19,12 @@ export interface ChallengeConfig {
 }
 
 export type DailyItems = Record<DailyRuleKey, boolean>;
+/** The four daily habits plus whether you trained that day (common workouts, counted per week). */
+export type CheckInItems = DailyItems & { workout: boolean };
 
 export interface CheckIn {
   day: IsoDate;
-  items: DailyItems;
+  items: CheckInItems;
   submittedAt: string; // set by the server
 }
 
@@ -42,6 +47,8 @@ export interface DayProgress {
   state: DayState;
   isToday: boolean;
   missedReason?: "empty" | "partial";
+  /** Trained that day (common workouts). Does not change whether the day is complete. */
+  workout: boolean;
 }
 
 export type WeekState = "future" | "open" | "pending" | "met" | "unmet";
@@ -51,6 +58,19 @@ export interface WeekProgress {
   start: IsoDate;
   end: IsoDate;
   state: WeekState;
+  final: boolean;
+}
+
+export type WorkoutWeekState = "future" | "open" | "met" | "unmet";
+
+/** common workouts for one week: final once the last day of the week is closed (12:00 the next day). */
+export interface WorkoutWeek {
+  weekNo: number;
+  start: IsoDate;
+  end: IsoDate;
+  count: number;
+  target: number;
+  state: WorkoutWeekState;
   final: boolean;
 }
 
@@ -68,6 +88,7 @@ export interface Progress {
   completeDays: number;
   days: DayProgress[];
   weeks: WeekProgress[];
+  workouts: WorkoutWeek[];
   status: LabelStatus;
   labelAwarded: boolean;
   /** Yesterday's date when it can still be filled in and is not complete yet. */
@@ -76,6 +97,8 @@ export interface Progress {
   archived?: boolean;
   /** Only when archived: common people weeks met. */
   weeksMet?: number;
+  /** Only when archived: common workouts weeks met. */
+  workoutWeeksMet?: number;
 }
 
 export interface IncomingClaim {
@@ -202,7 +225,7 @@ export interface Backend {
   getProfile(): Promise<Profile | null>;
   getProgress(): Promise<Progress>;
   getCheckIn(day: IsoDate): Promise<CheckIn | null>;
-  submitCheckIn(day: IsoDate, items: DailyItems): Promise<CheckIn>;
+  submitCheckIn(day: IsoDate, items: CheckInItems): Promise<CheckIn>;
   getIncomingClaims(): Promise<IncomingClaim[]>;
   getCounter(): Promise<ParticipantCounter>;
 

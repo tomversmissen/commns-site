@@ -4,7 +4,7 @@
 // Everything lives in memory (plus sessionStorage, so a reload keeps your clicks). Nothing is sent anywhere.
 // It follows the same rules as the database functions, so the screens behave the same.
 
-import { addDays, dateRange, isDayOpen, localNow, type IsoDate } from "../lib/dates";
+import { addDays, dateRange, daysBetween, isDayOpen, localNow, type IsoDate } from "../lib/dates";
 import { computeProgress, effectiveClaimStatus } from "../lib/progress";
 import type {
   AdminCleanup,
@@ -37,13 +37,14 @@ export const mockConfig: ChallengeConfig = {
   timezone: "Europe/Amsterdam",
   graceMinutes: 12 * 60,
   commonPeopleWeeks: 4,
+  workoutsPerWeek: 5,
   claimExpiryHours: 48,
   maxClaimsPerWeek: 3,
   claimCountsForBoth: true,
   retentionDate: "2027-02-14",
 };
 
-export type Scenario = "on_track" | "label_lost";
+export type Scenario = "on_track" | "label_lost" | "few_workouts";
 
 /** ready: logged in. signed_out: existing account, logged out. new: logged out, no account yet. */
 export type MockAccount = "ready" | "signed_out" | "new";
@@ -54,8 +55,15 @@ export interface MockControls {
   account: MockAccount;
 }
 
-const STORE_KEY = "commns-mock-v3";
+const STORE_KEY = "commns-mock-v4";
 const ALL: DailyItems = { mornings: true, foods: true, hours: true, steps: true };
+/** Sample training rhythm: rest on the 4th and 7th day of each challenge week (Tuesday and Friday), so 5 a week. */
+const trains = (day: IsoDate, fewIn?: number) => {
+  const offset = daysBetween(mockConfig.startDate, day);
+  const week = Math.floor(offset / 7) + 1;
+  if (fewIn === week && offset % 7 === 0) return false; // only 4 that week
+  return offset % 7 !== 3 && offset % 7 !== 6;
+};
 const ME = "me";
 
 const people: ParticipantRef[] = [
@@ -162,7 +170,10 @@ export function createMockBackend() {
       .filter((d) => d <= mockConfig.endDate)
       .map((day) => ({
         day,
-        items: state.scenario === "label_lost" && day === "2027-01-05" ? { ...ALL, foods: false } : ALL,
+        items: {
+          ...(state.scenario === "label_lost" && day === "2027-01-05" ? { ...ALL, foods: false } : ALL),
+          workout: trains(day, state.scenario === "few_workouts" ? 1 : undefined),
+        },
         submittedAt: ams(day, "20:15"),
       }));
     const map = new Map(generated.map((c) => [c.day, c]));
@@ -183,8 +194,9 @@ export function createMockBackend() {
   // ----- Beheer sample data -----
 
   /** How each sample participant behaves, so the admin table shows every kind of status. */
-  const personas: Record<string, { stopAfter?: IsoDate; partialOn?: IsoDate; joinedOn?: IsoDate; afterMidnight?: IsoDate[]; pendingWeek?: number }> = {
+  const personas: Record<string, { stopAfter?: IsoDate; partialOn?: IsoDate; joinedOn?: IsoDate; afterMidnight?: IsoDate[]; pendingWeek?: number; fewWorkoutsWeek?: number }> = {
     sanne: { partialOn: "2027-01-05" },
+    iris: { fewWorkoutsWeek: 1 },
     joris: { stopAfter: "2027-01-09" },
     yara: { joinedOn: "2027-01-04" },
     bas: { afterMidnight: ["2027-01-03", "2027-01-11"] },
@@ -201,7 +213,7 @@ export function createMockBackend() {
     );
     const ins: CheckIn[] = days.map((day) => ({
       day,
-      items: day === persona.partialOn ? { ...ALL, foods: false } : ALL,
+      items: { ...(day === persona.partialOn ? { ...ALL, foods: false } : ALL), workout: trains(day, persona.fewWorkoutsWeek) },
       submittedAt: ams(day, "21:00"),
     }));
     const claims: MyClaim[] = [];
@@ -313,7 +325,11 @@ export function createMockBackend() {
       const p = computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!state.labels[ME] });
       if (!archived()) return p;
       // Like the database after the retention job: only the end result remains.
-      return { ...p, days: [], weeks: [], yesterdayOpen: null, archived: true, weeksMet: p.weeks.filter((w) => w.state === "met").length };
+      return {
+        ...p, days: [], weeks: [], workouts: [], yesterdayOpen: null, archived: true,
+        weeksMet: p.weeks.filter((w) => w.state === "met").length,
+        workoutWeeksMet: p.workouts.filter((w) => w.state === "met").length,
+      };
     },
 
     async getCheckIn(day: IsoDate) {

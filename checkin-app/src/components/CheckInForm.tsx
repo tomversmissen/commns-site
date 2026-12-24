@@ -2,24 +2,26 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { dailyRuleOrder, rules, t, type DailyRuleKey } from "../strings";
 import { useBackend } from "../backend";
 import { allMet } from "../lib/progress";
-import type { CheckIn, ChallengeConfig, DailyItems } from "../backend/types";
+import type { CheckIn, CheckInItems, ChallengeConfig, WorkoutWeek } from "../backend/types";
 import type { IsoDate } from "../lib/dates";
 import { formatMinutes } from "../lib/dates";
 
-const NONE: DailyItems = { mornings: false, foods: false, hours: false, steps: false };
+const NONE: CheckInItems = { mornings: false, foods: false, hours: false, steps: false, workout: false };
 
 interface Props {
   config: ChallengeConfig;
   day: IsoDate;
   which: "today" | "yesterday";
   existing: CheckIn | null;
+  /** The common workouts week this day belongs to (none on 30 and 31 January). */
+  workoutWeek: WorkoutWeek | null;
   onSaved: (c: CheckIn) => void;
 }
 
-export function CheckInForm({ config, day, which, existing, onSaved }: Props) {
+export function CheckInForm({ config, day, which, existing, workoutWeek, onSaved }: Props) {
   const backend = useBackend();
   const [editing, setEditing] = useState(!existing);
-  const [items, setItems] = useState<DailyItems>(existing?.items ?? NONE);
+  const [items, setItems] = useState<CheckInItems>({ ...NONE, ...existing?.items });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const doneRef = useRef<HTMLDivElement>(null);
@@ -27,13 +29,21 @@ export function CheckInForm({ config, day, which, existing, onSaved }: Props) {
 
   useEffect(() => {
     setEditing(!existing);
-    setItems(existing?.items ?? NONE);
+    setItems({ ...NONE, ...existing?.items });
     setError(null);
   }, [day, existing?.submittedAt]);
 
   const editUntil = `${which === "today" ? "morgen" : "vandaag"} ${formatMinutes(config.graceMinutes)}`;
   const title = which === "today" ? t.form.titleToday : t.form.titleYesterday;
   const all = dailyRuleOrder.every((k) => items[k]);
+  // The week count as it would be after saving (the progress only knows what is saved).
+  const savedWorkout = existing?.items.workout === true;
+  const count = (shown: boolean) => (workoutWeek ? workoutWeek.count - (savedWorkout ? 1 : 0) + (shown ? 1 : 0) : 0);
+  const workoutLine = (shown: boolean) => {
+    if (!workoutWeek) return t.form.workoutNone;
+    const n = count(shown);
+    return n >= workoutWeek.target ? t.form.workoutMet(n, workoutWeek.target) : t.form.workoutCount(n, workoutWeek.target);
+  };
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -42,7 +52,7 @@ export function CheckInForm({ config, day, which, existing, onSaved }: Props) {
     setSaving(true);
     setError(null);
     try {
-      const saved = await backend.submitCheckIn(day, items);
+      const saved = await backend.submitCheckIn(day, { ...items, workout: workoutWeek ? items.workout : false });
       setEditing(false);
       onSaved(saved);
       requestAnimationFrame(() => doneRef.current?.focus());
@@ -72,7 +82,14 @@ export function CheckInForm({ config, day, which, existing, onSaved }: Props) {
               <span class="sr-only">: {existing.items[k] ? t.form.met : t.form.notMet}</span>
             </li>
           ))}
+          {workoutWeek && (
+            <li class={`chip ${existing.items.workout ? "chip-on" : "chip-off"}`}>
+              {rules.workouts.name}
+              <span class="sr-only">: {existing.items.workout ? t.form.workoutSwitch : t.form.notMet}</span>
+            </li>
+          )}
         </ul>
+        {workoutWeek && <p class="small muted">{workoutLine(existing.items.workout)}</p>}
         <p class="small">
           {t.form.feedbackAsk} <a class="link" href="#/feedback">{t.form.feedbackLink}</a>
         </p>
@@ -92,13 +109,23 @@ export function CheckInForm({ config, day, which, existing, onSaved }: Props) {
       <h2 id="ci-title" class="sr-only">
         {title}
       </h2>
-      <div class="rules">
+      <div class="rules" role="group" aria-label={t.form.daily}>
         {dailyRuleOrder.map((k) => (
           <RuleToggle key={k} rule={k} on={items[k]} onToggle={() => setItems((cur) => ({ ...cur, [k]: !cur[k] }))} />
         ))}
       </div>
 
       {!all && <p class="hint">{t.form.notAllHint}</p>}
+
+      {workoutWeek && (
+        <div class="workout-block" role="group" aria-labelledby="ci-workout-title">
+          <p class="lbl" id="ci-workout-title">{t.form.workoutTitle}</p>
+          <div class="rules">
+            <RuleToggle rule="workouts" on={items.workout} onToggle={() => setItems((cur) => ({ ...cur, workout: !cur.workout }))} />
+          </div>
+          <p class="small muted workout-count" aria-live="polite">{workoutLine(items.workout)}</p>
+        </div>
+      )}
 
       <button class="btn" type="submit" disabled={saving}>
         {saving ? t.form.submitting : existing ? t.form.update : t.form.submit}
@@ -110,7 +137,7 @@ export function CheckInForm({ config, day, which, existing, onSaved }: Props) {
   );
 }
 
-function RuleToggle({ rule, on, onToggle }: { rule: DailyRuleKey; on: boolean; onToggle: () => void }) {
+function RuleToggle({ rule, on, onToggle }: { rule: DailyRuleKey | "workouts"; on: boolean; onToggle: () => void }) {
   const [open, setOpen] = useState(false);
   const id = `rule-${rule}`;
   return (

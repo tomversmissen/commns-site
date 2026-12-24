@@ -21,7 +21,7 @@ describe("submit_check_in", () => {
   it("accepts today, with time set by the server", async () => {
     await db.setClock(ams("2027-01-05", "20:00"));
     const [r] = await db.submit(anna, "2027-01-05");
-    expect(r.submit_check_in).toEqual({ day: "2027-01-05", items: { mornings: true, foods: true, hours: true, steps: true }, submittedAt: "2027-01-05T19:00:00+00:00" });
+    expect(r.submit_check_in).toEqual({ day: "2027-01-05", items: { mornings: true, foods: true, hours: true, steps: true, workout: true }, submittedAt: "2027-01-05T19:00:00+00:00" });
   });
 
   it("rejects a future day and days outside the challenge", async () => {
@@ -94,7 +94,7 @@ describe("row level security", () => {
     expect(await seenBy(bram)).toEqual(new Set([bram]));
     expect(await seenBy(admin)).toEqual(new Set([anna, bram, cas]));
     const [{ all, own }] = await db.as<{ all: number; own: number }>(bram,
-      "select (select count(*)::int from public.check_in_items) as all, (select count(*)::int * 4 from public.check_ins) as own");
+      "select (select count(*)::int from public.check_in_items) as all, (select count(*)::int * 5 from public.check_ins) as own");
     expect(all).toBe(own);
   });
 

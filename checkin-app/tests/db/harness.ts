@@ -75,8 +75,9 @@ export class TestDb {
     await this.admin("update public.profiles set is_admin = true where id = $1", [uid]);
   }
 
-  async submit(uid: Uid, day: string, items: Partial<Record<"mornings" | "foods" | "hours" | "steps", boolean>> = {}) {
-    const all = { mornings: true, foods: true, hours: true, steps: true, ...items };
+  /** Check in for a day. Default: all four daily habits met and trained (common workouts). */
+  async submit(uid: Uid, day: string, items: Partial<Record<"mornings" | "foods" | "hours" | "steps" | "workout", boolean>> = {}) {
+    const all = { mornings: true, foods: true, hours: true, steps: true, workout: true, ...items };
     return this.as<{ submit_check_in: unknown }>(uid, "select public.submit_check_in($1::date, $2::jsonb)", [day, JSON.stringify(all)]);
   }
 

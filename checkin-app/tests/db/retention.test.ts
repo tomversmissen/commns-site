@@ -59,9 +59,9 @@ describe("on the retention date", () => {
     for (const t of ["public.check_ins", "public.check_in_items", "public.feedback", "public.meeting_claims", "public.blocked_claimants"]) {
       expect(await count(t)).toBe(0);
     }
-    const results = await db.admin<{ user_id: string; complete_days: number; met_weeks: number; status: string }>(
-      "select user_id, complete_days, met_weeks, status from public.challenge_results");
-    expect(results.find((r) => r.user_id === perfect)).toMatchObject({ complete_days: 30, met_weeks: 4, status: "finished_eligible" });
+    const results = await db.admin<{ user_id: string; complete_days: number; met_weeks: number; workout_weeks_met: number; status: string }>(
+      "select user_id, complete_days, met_weeks, workout_weeks_met, status from public.challenge_results");
+    expect(results.find((r) => r.user_id === perfect)).toMatchObject({ complete_days: 30, met_weeks: 4, workout_weeks_met: 4, status: "finished_eligible" });
     expect(results.find((r) => r.user_id === lost)).toMatchObject({ complete_days: 29, status: "label_lost" });
   });
 
@@ -73,7 +73,7 @@ describe("on the retention date", () => {
 
   it("progress shows the saved end result", async () => {
     const p = await db.progress(perfect);
-    expect(p).toMatchObject({ archived: true, completeDays: 30, weeksMet: 4, status: "finished_eligible", labelAwarded: true, days: [], weeks: [] });
+    expect(p).toMatchObject({ archived: true, completeDays: 30, weeksMet: 4, workoutWeeksMet: 4, status: "finished_eligible", labelAwarded: true, days: [], weeks: [], workouts: [] });
     expect((await db.progress(lost)).status).toBe("label_lost");
     // Admin table keeps working.
     const [{ admin_participants }] = await db.as<{ admin_participants: { id: string; progress: { completeDays: number } }[] }>(admin, "select public.admin_participants()");

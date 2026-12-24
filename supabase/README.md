@@ -15,6 +15,7 @@ Alles wat de check-in moet kunnen vertrouwen zit hier: tabellen, regels voor tij
 | `migrations/…07_retention.sql` | Bewaartermijn: eindstand bewaren, inhoud verwijderen, feed dicht, het uurlijkse opruimjob en de lijst met inactieve accounts |
 | `migrations/…08_start_2_januari.sql` | Start op zaterdag 2 januari: 30 dagen, common people-weken 2–8, 9–15, 16–22 en 23–29 januari |
 | `migrations/…09_feedback_zonder_feed.sql` | Geen feed en geen foto's meer: check-ins zijn alleen voor de deelnemer zelf en beheerders. Nieuw: feedback aan commns. Vervangt wat 04 en 05 over foto's regelden |
+| `migrations/…10_common_workouts.sql` | Zes gewoontes: common workouts erbij. Per dag een vinkje "getraind", 5 per week (`workouts_per_week`) in dezelfde weken als common people. Een week is definitief om 12:00 na de laatste dag; minder dan 5 kost het label. Een dag zonder training blijft compleet. Bestaande check-ins krijgen "niet getraind" |
 | `tests/supabase-stub.sql` | Alleen voor de tests. Nooit op een Supabase-project draaien |
 
 ## Testen zonder Supabase-project
@@ -26,7 +27,7 @@ cd checkin-app
 npm test
 ```
 
-Ze controleren onder andere: gisteren invullen tot 12:00 Amsterdamse tijd, de laatste dag (31 januari) tot 1 februari 12:00, dat niemand de tijd of `is_admin` kan vervalsen, dat deelnemers elkaars check-ins en feedback niet zien, de common people-regels (alleen B bevestigt, 48 uur, geen dubbele paren, blokkeren) en dat de database en de app precies dezelfde voortgang berekenen.
+Ze controleren onder andere: gisteren invullen tot 12:00 Amsterdamse tijd, de laatste dag (31 januari) tot 1 februari 12:00, dat niemand de tijd of `is_admin` kan vervalsen, dat deelnemers elkaars check-ins en feedback niet zien, de common people-regels (alleen B bevestigt, 48 uur, geen dubbele paren, blokkeren), common workouts (5 per week, pas definitief om 12:00 na de laatste dag van de week, niet op 30 en 31 januari) en dat de database en de app precies dezelfde voortgang berekenen.
 
 ## Toepassen op een Supabase-project
 
@@ -36,7 +37,7 @@ Maak het project aan in een **Europese regio** (kan later niet meer gewijzigd wo
 2. **Authentication → URL Configuration:** zet de Site URL op het adres van de app en voeg hetzelfde adres toe bij Redirect URLs. Lokaal: `http://localhost:5173/checkin/`. Live: `https://www.commns.nl/checkin/`.
 3. **Authentication → Emails:** de mail-templates kun je pas aanpassen met een eigen mailserver (SMTP). Zonder eigen SMTP bevat de inlogmail alleen een link en geen code, en verstuurt Supabase maar een paar mails per uur, alleen naar teamleden van het project. Voor livegang is eigen SMTP dus nodig. Zet dan in de templates "Magic link or OTP" en "Confirm sign up" zowel `{{ .ConfirmationURL }}` als de code `{{ .Token }}`.
 
-Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 07 staan erop (inclusief het opruimjob); 08 (start 2 januari) en 09 (feedback, zonder feed en foto's) moeten er nog op, in die volgorde. Migratie 09 verwijdert de testfoto's en notities uit de database; verwijder daarna de bucket `checkin-photos` in het dashboard. Stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
+Testproject (dec 2026): `commns-checkin-test`, regio Frankfurt. Migraties 01 t/m 07 staan erop (inclusief het opruimjob); 08 (start 2 januari), 09 (feedback, zonder feed en foto's) en 10 (common workouts) moeten er nog op, in die volgorde. Migratie 09 verwijdert de testfoto's en notities uit de database; verwijder daarna de bucket `checkin-photos` in het dashboard. Stap 2 is gedaan, stap 3 wacht op de keuze voor een mailserver.
 
 ## Een instelling wijzigen
 

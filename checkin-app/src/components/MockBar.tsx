@@ -52,7 +52,8 @@ export function MockBar({ backend }: { backend: MockBackend }) {
         onChange={(e) => backend.setControls({ scenario: (e.target as HTMLSelectElement).value as Scenario })}
       >
         <option value="on_track">alles gehaald</option>
-        <option value="label_lost">5 jan foods gemist</option>
+        <option value="label_lost">5 jan food gemist</option>
+        <option value="few_workouts">week 1: 4 trainingen</option>
       </select>
       <select
         aria-label="Account"

@@ -4,6 +4,8 @@ De check-in app voor common habits (2 t/m 31 januari 2027). Komt online op www.c
 
 De app is alleen voor de check-ins van de challenge (wie krijgt het label pre-launch member) en voor feedback aan commns. Er is geen feed en er zijn geen foto's: praten en foto's delen gebeurt in de community (besluit 18 december 2026). Deelnemers zien elkaars check-ins niet.
 
+**De zes gewoontes** (besluit 15 december 2026): elke dag common mornings, common food, common hours en common steps; per week common workouts (5 trainingen) en common people (één nieuw persoon). De weken lopen van 2–8, 9–15, 16–22 en 23–29 januari; 30 en 31 januari hebben geen weekdoel. Een gemiste dag, een week met minder dan 5 trainingen of een week zonder common people kost het label. Meedoen kan altijd.
+
 Deze README is de handleiding voor Steffen en Tom: bekijken, testen, een Supabase-project inrichten en live gaan. De details van de database staan in [`../supabase/README.md`](../supabase/README.md).
 
 **Inhoud**
@@ -74,7 +76,7 @@ Zet de klok niet op of na de opruimdatum (14 februari 2027) tenzij je dat wilt t
 Geldt voor het testproject en het productieproject. Het testproject `commns-checkin-test` (Frankfurt) is al ingericht, behalve eigen SMTP.
 
 1. **Project aanmaken** in een **Europese regio** (kan later niet meer). Advies uit de bouwopdracht: gratis plan voor testen, **Pro** zodra er echte deelnemers zijn. Een gratis project wordt na een week zonder activiteit gepauzeerd en heeft geen dagelijkse back-ups.
-2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 09). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt nog een lege privé-bucket `checkin-photos` aan. Die is sinds migratie 09 niet meer nodig en voor niemand bereikbaar: verwijder hem daarna in het dashboard (Storage → `checkin-photos` → Delete bucket).
+2. **Database:** voer `supabase/migrations/` in volgorde uit in de SQL-editor (01 t/m 10). Supabase waarschuwt voor "destructive operations": dat zijn de regels die standaardrechten weghalen of een policy vervangen. Dat is de bedoeling. Migratie 04 maakt nog een lege privé-bucket `checkin-photos` aan. Die is sinds migratie 09 niet meer nodig en voor niemand bereikbaar: verwijder hem daarna in het dashboard (Storage → `checkin-photos` → Delete bucket).
 3. **Controle na de migraties:**
 
    ```sql
@@ -147,12 +149,12 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 **Supabase-productieproject**
 
 - [ ] Project in een EU-regio, Pro-plan
-- [ ] Migraties 01 t/m 09 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket weg)
+- [ ] Migraties 01 t/m 10 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket weg)
 - [ ] URL Configuration: Site URL en beide redirect-adressen
 - [ ] Email: OTP 1 uur, 6 cijfers; sessies zonder time-box; CAPTCHA uit
 - [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met code en link, getest met Gmail, Outlook en iCloud
 - [ ] Rate limit e-mail op minstens 150 per uur
-- [ ] Instellingen nagelopen: data, `claim_expiry_hours`, `max_claims_per_week`, `retention_delete_content_after`, `registration_open`, `max_participants` (zie Open besluiten)
+- [ ] Instellingen nagelopen: data, `claim_expiry_hours`, `max_claims_per_week`, `workouts_per_week`, `retention_delete_content_after`, `registration_open`, `max_participants` (zie Open besluiten)
 
 **Privacy**
 
@@ -210,7 +212,7 @@ Dit is een technische opsomming, geen juridisch advies. Alles staat in het Supab
 | E-mailadres | Supabase Auth (`auth.users`) | Alleen de persoon zelf en beheerders (Beheer, CSV) |
 | Naam in de app | `profiles` | Andere deelnemers |
 | Toestemmingen met versie en tijdstip | `consents` | De persoon zelf en beheerders |
-| Check-ins: dag, de vier vinkjes, tijdstip, "na middernacht" | `check_ins`, `check_in_items` | De persoon zelf en beheerders ("na middernacht": alleen beheerders) |
+| Check-ins: dag, de vier dagelijkse vinkjes en "getraind", tijdstip, "na middernacht" | `check_ins`, `check_in_items` | De persoon zelf en beheerders ("na middernacht": alleen beheerders) |
 | Feedback: soort, tekst, tijdstip | `feedback` | De persoon zelf en beheerders |
 | Common people: wie wie leerde kennen, week, notitie, status, reden van afwijzen | `meeting_claims` | De twee betrokkenen en beheerders |
 | Namen van mensen die niet meedoen (vrije tekst) | `meeting_claims.other_name` | Alleen degene die het invulde en beheerders |

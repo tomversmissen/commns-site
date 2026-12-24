@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  AdminCleanup, AdminClaim, AdminFeedback, AdminParticipant, AuthState, InactiveAccount, Backend, ChallengeConfig, CheckIn, ClaimView, DailyItems, FeedbackItem, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
+  AdminCleanup, AdminClaim, AdminFeedback, AdminParticipant, AuthState, InactiveAccount, Backend, ChallengeConfig, CheckIn, CheckInItems, ClaimView, FeedbackItem, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
 } from "./types";
 import type { IsoDate } from "../lib/dates";
 
@@ -54,7 +54,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       if (config) return config;
       const { data, error } = await client
         .from("challenge_config")
-        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, common_people_weeks, claim_expiry_hours, max_claims_per_week, claim_counts_for_both, retention_delete_content_after")
+        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, common_people_weeks, workouts_per_week, claim_expiry_hours, max_claims_per_week, claim_counts_for_both, retention_delete_content_after")
         .single();
       fail(error);
       config = {
@@ -64,6 +64,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
         timezone: data!.timezone,
         graceMinutes: parseTime(data!.grace_until_next_day_local_time),
         commonPeopleWeeks: data!.common_people_weeks,
+        workoutsPerWeek: data!.workouts_per_week,
         claimExpiryHours: data!.claim_expiry_hours,
         maxClaimsPerWeek: data!.max_claims_per_week,
         claimCountsForBoth: data!.claim_counts_for_both,
@@ -146,7 +147,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       return (data as CheckIn | null) ?? null;
     },
 
-    async submitCheckIn(day: IsoDate, items: DailyItems) {
+    async submitCheckIn(day: IsoDate, items: CheckInItems) {
       const { data, error } = await client.rpc("submit_check_in", { p_day: day, p_items: items });
       fail(error);
       return data as CheckIn;

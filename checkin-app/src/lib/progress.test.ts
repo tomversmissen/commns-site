@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { computeProgress } from "./progress";
 import { isDayOpen, localNow } from "./dates";
 import { mockConfig as config } from "../backend/mock";
-import type { CheckIn, DailyItems, MyClaim } from "../backend/types";
+import type { CheckIn, CheckInItems, MyClaim } from "../backend/types";
 
-const ALL: DailyItems = { mornings: true, foods: true, hours: true, steps: true };
-const ci = (day: string, items: DailyItems = ALL): CheckIn => ({ day, items, submittedAt: `${day}T20:00:00Z` });
-const days = (from: number, to: number, items: DailyItems = ALL) =>
+const ALL: CheckInItems = { mornings: true, foods: true, hours: true, steps: true, workout: true };
+const ci = (day: string, items: CheckInItems = ALL): CheckIn => ({ day, items, submittedAt: `${day}T20:00:00Z` });
+const days = (from: number, to: number, items: CheckInItems = ALL) =>
   Array.from({ length: to - from + 1 }, (_, i) => ci(`2027-01-${String(from + i).padStart(2, "0")}`, items));
 const confirmedWeeks = (n: number): MyClaim[] =>
   Array.from({ length: n }, (_, i) => ({ weekNo: i + 1, status: "confirmed" as const, requestedAt: "2027-01-02T10:00:00Z", asOtherParty: false }));
@@ -105,5 +105,55 @@ describe("progress", () => {
     const p = run("2027-01-10T15:00:00Z", days(10, 10), [], "2027-01-10");
     expect(p.days.slice(0, 8).every((d) => d.state === "missed")).toBe(true);
     expect(p.status).toBe("label_lost");
+  });
+});
+
+describe("common workouts", () => {
+  const rhythm = (from: number, to: number, trained: (day: number) => boolean) =>
+    Array.from({ length: to - from + 1 }, (_, i) => ci(`2027-01-${String(from + i).padStart(2, "0")}`, { ...ALL, workout: trained(from + i) }));
+  // 2 January is day 0 of week 1; rest on Tuesday 5 and Friday 8 (and the same weekdays later).
+  const fivePerWeek = (d: number) => (d - 2) % 7 !== 3 && (d - 2) % 7 !== 6;
+
+  it("a day without a training is still complete", () => {
+    const p = run("2027-01-06T10:00:00Z", rhythm(2, 5, fivePerWeek), confirmedWeeks(1));
+    expect(p.days[3]).toMatchObject({ day: "2027-01-05", state: "complete", workout: false });
+    expect(p.completeDays).toBe(4);
+  });
+
+  it("the week is met at 5, before the week ends", () => {
+    const p = run("2027-01-06T20:00:00Z", rhythm(2, 6, () => true), confirmedWeeks(1));
+    expect(p.workouts[0]).toMatchObject({ count: 5, target: 5, state: "met", final: false });
+  });
+
+  it("4 trainings: open until 12:00 the day after the week, then the label is lost", () => {
+    const four = rhythm(2, 8, (d) => d < 6);
+    const before = run("2027-01-09T10:59:00Z", four, confirmedWeeks(1));
+    expect(before.workouts[0]).toMatchObject({ count: 4, state: "open", final: false });
+    expect(before.status).toBe("on_track");
+    const after = run("2027-01-09T11:00:00Z", four, confirmedWeeks(1));
+    expect(after.workouts[0]).toMatchObject({ count: 4, state: "unmet", final: true });
+    expect(after.status).toBe("label_lost");
+  });
+
+  it("four weeks, none on 30 and 31 January; 5 a week all month finishes", () => {
+    const p = run("2027-02-02T10:00:00Z", rhythm(2, 31, fivePerWeek), confirmedWeeks(4));
+    expect(p.workouts.map((w) => [w.start, w.end, w.count, w.state])).toEqual([
+      ["2027-01-02", "2027-01-08", 5, "met"], ["2027-01-09", "2027-01-15", 5, "met"],
+      ["2027-01-16", "2027-01-22", 5, "met"], ["2027-01-23", "2027-01-29", 5, "met"],
+    ]);
+    expect(p.status).toBe("finished_eligible");
+  });
+
+  it("trainings on 30 and 31 January do not help week 4", () => {
+    const p = run("2027-02-02T10:00:00Z", rhythm(2, 31, (d) => fivePerWeek(d) && d !== 28), confirmedWeeks(4));
+    expect(p.workouts[3]).toMatchObject({ count: 4, state: "unmet" });
+    expect(p.status).toBe("label_lost");
+  });
+
+  it("a week without check-ins counts zero trainings, and 0 per week turns it off", () => {
+    expect(run("2027-01-10T10:00:00Z", rhythm(2, 8, fivePerWeek), confirmedWeeks(2)).workouts[1]).toMatchObject({ count: 0, state: "open" });
+    const off = computeProgress({ config: { ...config, workoutsPerWeek: 0 }, now: new Date("2027-01-10T10:00:00Z"), checkIns: rhythm(2, 9, () => false), claims: confirmedWeeks(2), joinedOn: "2027-01-02", labelAwarded: false });
+    expect(off.workouts).toEqual([]);
+    expect(off.status).toBe("on_track");
   });
 });
