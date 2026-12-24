@@ -48,7 +48,6 @@ export function DayStrip({ p }: { p: Progress }) {
         <h2 id="strip-title" class="lbl">
           {t.strip.complete(p.completeDays, p.days.length)}
         </h2>
-        <span class="lbl muted">{t.strip.perWeek}</span>
       </div>
       <div class="strip-grid" role="list">
         <div class="strip-row strip-head" aria-hidden="true">
