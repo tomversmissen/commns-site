@@ -5,27 +5,20 @@
 // It follows the same rules as the database functions, so the screens behave the same.
 
 import { addDays, dateRange, daysBetween, isDayOpen, localNow, type IsoDate } from "../lib/dates";
-import { computeProgress, effectiveClaimStatus } from "../lib/progress";
+import { computeProgress } from "../lib/progress";
 import type {
   AdminCleanup,
-  AdminClaim,
   InactiveAccount,
   AdminFeedback,
   AdminParticipant,
   Backend,
   ChallengeConfig,
   CheckIn,
-  ClaimDecision,
-  ClaimStatus,
-  ClaimView,
   DailyItems,
   FeedbackItem,
   FeedbackKind,
-  IncomingClaim,
-  MyClaim,
   MyData,
   ParticipantCounter,
-  ParticipantRef,
   Profile,
   AuthState,
 } from "./types";
@@ -36,11 +29,8 @@ export const mockConfig: ChallengeConfig = {
   endDate: "2027-01-31",
   timezone: "Europe/Amsterdam",
   graceMinutes: 24 * 60,
-  commonPeopleWeeks: 4,
+  goalWeeks: 4,
   workoutsPerWeek: 5,
-  claimExpiryHours: 48,
-  maxClaimsPerWeek: 3,
-  claimCountsForBoth: true,
   retentionDate: "2027-02-14",
 };
 
@@ -55,7 +45,7 @@ export interface MockControls {
   account: MockAccount;
 }
 
-const STORE_KEY = "commns-mock-v4";
+const STORE_KEY = "commns-mock-v5";
 const ALL: DailyItems = { mornings: true, foods: true, hours: true, steps: true };
 /** Sample training rhythm: rest on the 4th and 7th day of each challenge week (Tuesday and Friday), so 5 a week. */
 const trains = (day: IsoDate, fewIn?: number) => {
@@ -66,10 +56,10 @@ const trains = (day: IsoDate, fewIn?: number) => {
 };
 const ME = "me";
 
-const people: ParticipantRef[] = [
+/** Sample participants for Beheer. */
+const people = [
   "Tom", "Lisa", "Daan", "Noor", "Mila", "Sanne", "Joris", "Fleur", "Bas", "Yara", "Ruben", "Iris",
 ].map((n) => ({ id: n.toLowerCase(), displayName: n }));
-const nameOf = (id: string) => (id === ME ? "Steffen" : people.find((p) => p.id === id)?.displayName ?? "onbekend");
 
 /** Amsterdam winter time is UTC+1. */
 const ams = (day: IsoDate, hhmm: string) => {
@@ -78,18 +68,6 @@ const ams = (day: IsoDate, hhmm: string) => {
   d.setUTCHours(h - 1, m);
   return d.toISOString();
 };
-
-interface StoredClaim {
-  id: string;
-  claimantId: string;
-  otherId: string | null;
-  otherName: string | null;
-  weekNo: number;
-  note: string | null;
-  requestedAt: string;
-  /** Outcome and when it happens. Before that moment the claim is pending. */
-  outcome?: { status: ClaimStatus; at: string; declineReason?: "not_true" | "already_knew" };
-}
 
 interface Stored {
   clock: string;
@@ -100,28 +78,14 @@ interface Stored {
   displayName: string;
   deleted: boolean;
   edits: CheckIn[];
-  claims: StoredClaim[];
-  blocked: string[];
   feedback: FeedbackItem[];
-  /** Beheer: labels and decisions on the sample free text claims. */
+  /** Beheer: labels. */
   labels: Record<string, { awardedAt: string; note: string | null }>;
-  adminDecisions: Record<string, { status: ClaimStatus; note: string | null; at: string }>;
-}
-
-function seedClaims(): StoredClaim[] {
-  return [
-    { id: "c1", claimantId: ME, otherId: "tom", otherName: null, weekNo: 1, note: "Samen gelopen na de kick-off.", requestedAt: ams("2027-01-03", "18:00"), outcome: { status: "confirmed", at: ams("2027-01-04", "08:10") } },
-    { id: "c2", claimantId: ME, otherId: "lisa", otherName: null, weekNo: 2, note: "Koffie na de ochtendwandeling.", requestedAt: ams("2027-01-10", "19:00"), outcome: { status: "confirmed", at: ams("2027-01-12", "15:00") } },
-    { id: "c3", claimantId: ME, otherId: "daan", otherName: null, weekNo: 3, note: null, requestedAt: ams("2027-01-17", "12:00"), outcome: { status: "confirmed", at: ams("2027-01-18", "09:00") } },
-    { id: "c4", claimantId: ME, otherId: null, otherName: "Lotte (yogales)", weekNo: 4, note: "Kent de community via Mila.", requestedAt: ams("2027-01-24", "10:00"), outcome: { status: "admin_approved", at: ams("2027-01-25", "11:00") } },
-    { id: "in1", claimantId: "noor", otherId: ME, otherName: null, weekNo: 2, note: "Samen gewandeld na de meetup.", requestedAt: ams("2027-01-11", "08:00") },
-    { id: "in2", claimantId: "mila", otherId: ME, otherName: null, weekNo: 3, note: "Gesprek bij de bakker, bleek ook mee te doen.", requestedAt: ams("2027-01-16", "17:30") },
-  ];
 }
 
 function fresh(): Stored {
   // Default: Tuesday 12 January 2027, 09:30 Amsterdam time. Yesterday is still open.
-  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", deleted: false, edits: [], claims: seedClaims(), blocked: [], feedback: [], labels: {}, adminDecisions: {} };
+  return { clock: ams("2027-01-12", "09:30"), scenario: "on_track", auth: "ready", newUser: false, displayName: "Steffen", deleted: false, edits: [], feedback: [], labels: {} };
 }
 
 function load(): Stored {
@@ -152,13 +116,6 @@ export function createMockBackend() {
   const today = () => now().date;
   const archived = () => today() >= mockConfig.retentionDate;
 
-  function claimStatusAt(c: StoredClaim): ClaimStatus {
-    const t = clock().getTime();
-    if (c.outcome && t >= Date.parse(c.outcome.at)) return c.outcome.status;
-    return effectiveClaimStatus({ weekNo: c.weekNo, status: "pending", requestedAt: c.requestedAt, asOtherParty: false }, clock(), mockConfig.claimExpiryHours, c.otherId === null);
-  }
-  const visibleClaims = () => state.claims.filter((c) => Date.parse(c.requestedAt) <= clock().getTime());
-
   /**
    * Generated history: every closed day complete (unless the scenario says otherwise).
    * Yesterday stays empty while it is still open, so the "gisteren kun je nog invullen" prompt shows in the morning.
@@ -181,29 +138,18 @@ export function createMockBackend() {
     return [...map.values()].filter((c) => c.day <= t);
   }
 
-  function myClaimsForProgress(): MyClaim[] {
-    return visibleClaims()
-      .filter((c) => c.claimantId === ME || c.otherId === ME)
-      .map((c) => {
-        const s = claimStatusAt(c);
-        // claimStatusAt already applied expiry; pass "pending" only when still pending.
-        return { weekNo: c.weekNo, status: s, requestedAt: c.requestedAt, asOtherParty: c.claimantId !== ME };
-      });
-  }
-
   // ----- Beheer sample data -----
 
   /** How each sample participant behaves, so the admin table shows every kind of status. */
-  const personas: Record<string, { stopAfter?: IsoDate; partialOn?: IsoDate; joinedOn?: IsoDate; afterMidnight?: IsoDate[]; pendingWeek?: number; fewWorkoutsWeek?: number }> = {
+  const personas: Record<string, { stopAfter?: IsoDate; partialOn?: IsoDate; joinedOn?: IsoDate; afterMidnight?: IsoDate[]; fewWorkoutsWeek?: number }> = {
     sanne: { partialOn: "2027-01-05" },
     iris: { fewWorkoutsWeek: 1 },
     joris: { stopAfter: "2027-01-09" },
     yara: { joinedOn: "2027-01-04" },
     bas: { afterMidnight: ["2027-01-03", "2027-01-11"] },
-    fleur: { pendingWeek: 2 },
   };
 
-  function samplePerson(p: ParticipantRef): AdminParticipant {
+  function samplePerson(p: { id: string; displayName: string }): AdminParticipant {
     const persona = personas[p.id] ?? {};
     const t = today();
     const lastGenerated = addDays(t, now().minutes < mockConfig.graceMinutes ? -2 : -1);
@@ -216,12 +162,6 @@ export function createMockBackend() {
       items: { ...(day === persona.partialOn ? { ...ALL, foods: false } : ALL), workout: trains(day, persona.fewWorkoutsWeek) },
       submittedAt: ams(day, "21:00"),
     }));
-    const claims: MyClaim[] = [];
-    for (let w = 1; w <= mockConfig.commonPeopleWeeks; w++) {
-      const at = ams(addDays(mockConfig.startDate, (w - 1) * 7 + 2), "12:00");
-      if (Date.parse(at) > clock().getTime() || (persona.stopAfter && at.slice(0, 10) > persona.stopAfter)) continue;
-      claims.push({ weekNo: w, status: w === persona.pendingWeek ? "pending" : "confirmed", requestedAt: w === persona.pendingWeek ? new Date(clock().getTime() - 3_600_000).toISOString() : at, asOtherParty: false });
-    }
     const label = state.labels[p.id] ?? null;
     return {
       id: p.id,
@@ -230,17 +170,11 @@ export function createMockBackend() {
       isAdmin: false,
       joinedOn,
       participant: true,
-      progress: computeProgress({ config: mockConfig, now: clock(), checkIns: ins, claims, joinedOn, labelAwarded: !!label }),
+      progress: computeProgress({ config: mockConfig, now: clock(), checkIns: ins, joinedOn, labelAwarded: !!label }),
       afterMidnightDays: (persona.afterMidnight ?? []).filter((d) => d <= lastGenerated),
       label,
     };
   }
-
-  const sampleClaims: AdminClaim[] = [
-    { id: "a1", weekNo: 2, claimantName: "Daan", otherName: "Kees (buurman)", isFreeText: true, note: "Samen de hond uitgelaten, kent de community via Noor.", status: "pending", declineReason: null, adminNote: null, requestedAt: ams("2027-01-10", "18:00"), respondedAt: null },
-    { id: "a2", weekNo: 1, claimantName: "Bas", otherName: "Iris", isFreeText: false, note: null, status: "declined", declineReason: "not_true", adminNote: null, requestedAt: ams("2027-01-05", "20:00"), respondedAt: ams("2027-01-06", "09:00") },
-    { id: "a3", weekNo: 3, claimantName: "Mila", otherName: "Henk (opa van Sanne)", isFreeText: true, note: null, status: "pending", declineReason: null, adminNote: null, requestedAt: ams("2027-01-17", "11:00"), respondedAt: null },
-  ];
 
   const sampleFeedback: AdminFeedback[] = [
     { id: "f1", displayName: "Lisa", kind: "hard", body: "Voor 6:00 opstaan lukt, maar ik ben 's avonds om negen uur al op.", createdAt: ams("2027-01-04", "20:40") },
@@ -322,12 +256,11 @@ export function createMockBackend() {
 
     async getProgress() {
       await sleep(250);
-      const p = computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!state.labels[ME] });
+      const p = computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), joinedOn: mockConfig.startDate, labelAwarded: !!state.labels[ME] });
       if (!archived()) return p;
       // Like the database after the retention job: only the end result remains.
       return {
-        ...p, days: [], weeks: [], workouts: [], yesterdayOpen: null, archived: true,
-        weeksMet: p.weeks.filter((w) => w.state === "met").length,
+        ...p, days: [], workouts: [], yesterdayOpen: null, archived: true,
         workoutWeeksMet: p.workouts.filter((w) => w.state === "met").length,
       };
     },
@@ -350,93 +283,11 @@ export function createMockBackend() {
       return saved;
     },
 
-    async getIncomingClaims(): Promise<IncomingClaim[]> {
-      await sleep(100);
-      return visibleClaims()
-        .filter((c) => c.otherId === ME && claimStatusAt(c) === "pending" && !state.blocked.includes(c.claimantId))
-        .map((c) => ({ id: c.id, claimantId: c.claimantId, claimantName: nameOf(c.claimantId), weekNo: c.weekNo, note: c.note, requestedAt: c.requestedAt }));
-    },
-
     async getCounter(): Promise<ParticipantCounter> {
       const t = today();
       if (t < mockConfig.startDate) return { inRunning: 47, total: 47 };
       const dropped = Math.min(19, Math.floor((Date.parse(t) - Date.parse(mockConfig.startDate)) / 86_400_000 / 1.6));
       return { inRunning: 47 - dropped, total: 47 };
-    },
-
-    // ----- Week -----
-
-    async getMyClaims(): Promise<ClaimView[]> {
-      await sleep(150);
-      return visibleClaims()
-        .filter((c) => c.claimantId === ME)
-        .sort((a, b) => a.weekNo - b.weekNo || a.requestedAt.localeCompare(b.requestedAt))
-        .map((c) => {
-          const status = claimStatusAt(c);
-          return {
-            id: c.id,
-            weekNo: c.weekNo,
-            otherName: c.otherId ? nameOf(c.otherId) : c.otherName!,
-            isFreeText: !c.otherId,
-            note: c.note,
-            status,
-            declineReason: status === "declined" ? (c.outcome?.declineReason ?? null) : null,
-            requestedAt: c.requestedAt,
-          };
-        });
-    },
-
-    async searchParticipants(query: string) {
-      await sleep(80);
-      const q = query.trim().toLowerCase();
-      return people.filter((p) => !q || p.displayName.toLowerCase().includes(q)).slice(0, 8);
-    },
-
-    async createClaim(weekNo, other, note) {
-      await sleep(400);
-      // Same checks as create_claim in the database.
-      const t = today();
-      const ws = addDays(mockConfig.startDate, (weekNo - 1) * 7);
-      if (weekNo < 1 || weekNo > mockConfig.commonPeopleWeeks) throw new Error("invalid_week");
-      if (t < ws || t > addDays(ws, 6)) throw new Error("week_not_open");
-      if (visibleClaims().filter((c) => c.claimantId === ME && c.weekNo === weekNo).length >= mockConfig.maxClaimsPerWeek) throw new Error("claim_limit_week");
-      if ("userId" in other) {
-        if (other.userId === ME) throw new Error("cannot_claim_self");
-        const pairUsed = visibleClaims().some(
-          (c) => ((c.claimantId === ME && c.otherId === other.userId) || (c.claimantId === other.userId && c.otherId === ME)) && ["pending", "confirmed", "declined"].includes(claimStatusAt(c)),
-        );
-        if (pairUsed) throw new Error("claim_not_possible");
-      }
-      const id = `new-${Date.now()}`;
-      state.claims.push({
-        id,
-        claimantId: ME,
-        otherId: "userId" in other ? other.userId : null,
-        otherName: "name" in other ? other.name.trim() : null,
-        weekNo,
-        note: note?.trim() || null,
-        requestedAt: clock().toISOString(),
-        // In mock mode the other person "answers" after 3 hours, so you can see it change with +1u.
-        outcome: "userId" in other ? { status: "confirmed", at: new Date(clock().getTime() + 3 * 3_600_000).toISOString() } : undefined,
-      });
-      persist();
-    },
-
-    async respondToClaim(claimId: string, decision: ClaimDecision) {
-      await sleep(350);
-      const c = state.claims.find((x) => x.id === claimId);
-      if (!c || c.otherId !== ME) throw new Error("not_allowed");
-      if (claimStatusAt(c) !== "pending") throw new Error("claim_not_open");
-      c.outcome = decision === "confirm"
-        ? { status: "confirmed", at: clock().toISOString() }
-        : { status: "declined", at: clock().toISOString(), declineReason: decision };
-      persist();
-    },
-
-    async blockClaimant(userId: string) {
-      await sleep(200);
-      if (!state.blocked.includes(userId)) state.blocked.push(userId);
-      persist();
     },
 
     // ----- Feedback -----
@@ -477,7 +328,6 @@ export function createMockBackend() {
         joinedOn: "2026-12-28",
         consents,
         checkIns: checkIns().length,
-        claims: visibleClaims().filter((c) => c.claimantId === ME).length,
         feedback: state.feedback.length,
       };
     },
@@ -508,48 +358,11 @@ export function createMockBackend() {
         isAdmin: true,
         joinedOn: "2026-12-28",
         participant: true,
-        progress: computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), claims: myClaimsForProgress(), joinedOn: mockConfig.startDate, labelAwarded: !!meLabel }),
+        progress: computeProgress({ config: mockConfig, now: clock(), checkIns: checkIns(), joinedOn: mockConfig.startDate, labelAwarded: !!meLabel }),
         afterMidnightDays: [],
         label: meLabel,
       };
       return [mine, ...people.map(samplePerson)].sort((a, b) => a.displayName.localeCompare(b.displayName, "nl"));
-    },
-
-    async adminClaims() {
-      await sleep(250);
-      const t = clock().getTime();
-      const others = sampleClaims
-        .filter((c) => Date.parse(c.requestedAt) <= t)
-        .map((c) => {
-          const d = state.adminDecisions[c.id];
-          return d ? { ...c, status: d.status, adminNote: d.note, respondedAt: d.at } : c;
-        });
-      const mine: AdminClaim[] = visibleClaims()
-        .filter((c) => c.claimantId === ME && c.otherId === null)
-        .map((c) => ({
-          id: c.id, weekNo: c.weekNo, claimantName: state.displayName, otherName: c.otherName ?? "", isFreeText: true, note: c.note,
-          status: claimStatusAt(c), declineReason: null, adminNote: null, requestedAt: c.requestedAt,
-          respondedAt: c.outcome && Date.parse(c.outcome.at) <= t ? c.outcome.at : null,
-        }));
-      return [...others, ...mine].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
-    },
-
-    async adminDecideClaim(claimId: string, approve: boolean, note: string | null) {
-      await sleep(300);
-      const status: ClaimStatus = approve ? "admin_approved" : "admin_rejected";
-      const at = clock().toISOString();
-      const own = state.claims.find((c) => c.id === claimId);
-      if (own) {
-        if (own.otherId !== null) throw new Error("not_free_text");
-        if (claimStatusAt(own) !== "pending") throw new Error("claim_not_open");
-        own.outcome = { status, at };
-      } else {
-        const c = sampleClaims.find((x) => x.id === claimId);
-        if (!c || !c.isFreeText) throw new Error("not_free_text");
-        if (state.adminDecisions[claimId]) throw new Error("claim_not_open");
-        state.adminDecisions[claimId] = { status, note: note?.trim() || null, at };
-      }
-      persist();
     },
 
     async adminSetLabel(userId: string, award: boolean, note: string | null, force = false) {

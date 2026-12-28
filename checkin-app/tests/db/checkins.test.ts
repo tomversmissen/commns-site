@@ -98,10 +98,11 @@ describe("row level security", () => {
     expect(all).toBe(own);
   });
 
-  it("participants see each other's name (for common people); someone without consent sees nobody and is not seen", async () => {
+  it("participants only see their own name (since common people left, migration 12); an admin sees everyone", async () => {
     expect(await db.as(nina, "select * from public.profiles where id <> auth.uid()")).toHaveLength(0);
     const names = await db.as<{ display_name: string }>(anna, "select display_name from public.profiles order by 1");
-    expect(names.map((n) => n.display_name)).toEqual(["Anna", "Bram", "Cas", "Steffen"]);
+    expect(names.map((n) => n.display_name)).toEqual(["Anna"]);
+    expect(await db.as(admin, "select 1 from public.profiles")).toHaveLength(5);
   });
 
   it("nobody can delete a check-in through the API, also not an admin", async () => {

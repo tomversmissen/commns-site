@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
-  AdminCleanup, AdminClaim, AdminFeedback, AdminParticipant, AuthState, InactiveAccount, Backend, ChallengeConfig, CheckIn, CheckInItems, ClaimView, FeedbackItem, IncomingClaim, MyData, ParticipantCounter, Profile, Progress,
+  AdminCleanup, AdminFeedback, AdminParticipant, AuthState, InactiveAccount, Backend, ChallengeConfig, CheckIn, CheckInItems, FeedbackItem, MyData, ParticipantCounter, Profile, Progress,
 } from "./types";
 import type { IsoDate } from "../lib/dates";
 
@@ -54,7 +54,7 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       if (config) return config;
       const { data, error } = await client
         .from("challenge_config")
-        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, common_people_weeks, workouts_per_week, claim_expiry_hours, max_claims_per_week, claim_counts_for_both, retention_delete_content_after")
+        .select("name, start_date, end_date, timezone, grace_until_next_day_local_time, common_people_weeks, workouts_per_week, retention_delete_content_after")
         .single();
       fail(error);
       config = {
@@ -63,11 +63,9 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
         endDate: data!.end_date,
         timezone: data!.timezone,
         graceMinutes: parseTime(data!.grace_until_next_day_local_time),
-        commonPeopleWeeks: data!.common_people_weeks,
+        // The column keeps its old name; it is the number of weeks with a common workouts goal.
+        goalWeeks: data!.common_people_weeks,
         workoutsPerWeek: data!.workouts_per_week,
-        claimExpiryHours: data!.claim_expiry_hours,
-        maxClaimsPerWeek: data!.max_claims_per_week,
-        claimCountsForBoth: data!.claim_counts_for_both,
         retentionDate: data!.retention_delete_content_after,
       };
       return config;
@@ -153,75 +151,10 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       return data as CheckIn;
     },
 
-    async getIncomingClaims(): Promise<IncomingClaim[]> {
-      const { data, error } = await client.rpc("my_incoming_claims");
-      fail(error);
-      return ((data ?? []) as { id: string; claimant_id: string; claimant_name: string; week_no: number; note: string | null; requested_at: string }[]).map((c) => ({
-        id: c.id,
-        claimantId: c.claimant_id,
-        claimantName: c.claimant_name,
-        weekNo: c.week_no,
-        note: c.note,
-        requestedAt: c.requested_at,
-      }));
-    },
-
     async getCounter() {
       const { data, error } = await client.rpc("participant_counter");
       fail(error);
       return data as ParticipantCounter;
-    },
-
-    // ---------- Week ----------
-
-    async getMyClaims(): Promise<ClaimView[]> {
-      const { data, error } = await client.rpc("my_claims");
-      fail(error);
-      type Row = { id: string; week_no: number; other_name: string; is_free_text: boolean; note: string | null; status: ClaimView["status"]; decline_reason: ClaimView["declineReason"]; requested_at: string };
-      return ((data ?? []) as Row[]).map((c) => ({
-        id: c.id,
-        weekNo: c.week_no,
-        otherName: c.other_name,
-        isFreeText: c.is_free_text,
-        note: c.note,
-        status: c.status,
-        declineReason: c.decline_reason,
-        requestedAt: c.requested_at,
-      }));
-    },
-
-    async searchParticipants(query: string) {
-      const uid = await myId();
-      // Escape the LIKE wildcards so a name with % or _ is searched literally.
-      const q = query.trim().replace(/[\\%_]/g, (m) => "\\" + m);
-      let req = client.from("profiles").select("id, display_name").neq("id", uid).is("deleted_at", null).order("display_name").limit(8);
-      if (q) req = req.ilike("display_name", `%${q}%`);
-      const { data, error } = await req;
-      fail(error);
-      return (data ?? []).map((p) => ({ id: p.id as string, displayName: p.display_name as string }));
-    },
-
-    async createClaim(weekNo, other, note) {
-      const { error } = await client.rpc("create_claim", {
-        p_week_no: weekNo,
-        p_other_user_id: "userId" in other ? other.userId : null,
-        p_other_name: "name" in other ? other.name : null,
-        p_note: note,
-      });
-      fail(error);
-    },
-
-    async respondToClaim(claimId, decision) {
-      const { error } = await client.rpc("respond_to_claim", { p_claim_id: claimId, p_decision: decision });
-      fail(error);
-    },
-
-    async blockClaimant(userId) {
-      const uid = await myId();
-      const { error } = await client
-        .from("blocked_claimants")
-        .upsert({ blocker_id: uid, blocked_id: userId }, { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true });
-      fail(error);
     },
 
     // ---------- Feedback ----------
@@ -279,17 +212,6 @@ export async function createSupabaseBackend(url: string, key: string): Promise<B
       const { data, error } = await client.rpc("admin_participants");
       fail(error);
       return (data ?? []) as AdminParticipant[];
-    },
-
-    async adminClaims() {
-      const { data, error } = await client.rpc("admin_claims");
-      fail(error);
-      return (data ?? []) as AdminClaim[];
-    },
-
-    async adminDecideClaim(claimId, approve, note) {
-      const { error } = await client.rpc("admin_decide_claim", { p_claim_id: claimId, p_approve: approve, p_note: note });
-      fail(error);
     },
 
     async adminSetLabel(userId, award, note, force = false) {

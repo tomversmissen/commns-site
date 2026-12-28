@@ -7,13 +7,10 @@ export interface ChallengeConfig {
   endDate: IsoDate; // 2027-01-31
   timezone: string; // Europe/Amsterdam
   graceMinutes: number; // 1440 = yesterday can be filled in the whole next day (until 23:59)
-  /** Weeks with a weekly goal (common people and common workouts): 4. */
-  commonPeopleWeeks: number;
+  /** Weeks with a weekly goal for common workouts: 4 (2-8, 9-15, 16-22, 23-29 January). */
+  goalWeeks: number;
   /** common workouts: trainings needed per week (5). */
   workoutsPerWeek: number;
-  claimExpiryHours: number; // 48 (proposal, not confirmed)
-  maxClaimsPerWeek: number; // 3 (proposal)
-  claimCountsForBoth: boolean; // OPEN, default true
   /** From this date the content is deleted (proposal: 2027-02-14). */
   retentionDate: IsoDate;
 }
@@ -28,17 +25,6 @@ export interface CheckIn {
   submittedAt: string; // set by the server
 }
 
-export type ClaimStatus = "pending" | "confirmed" | "declined" | "expired" | "admin_approved" | "admin_rejected";
-
-/** A common people claim as it affects the current user (as claimant, or as the other party). */
-export interface MyClaim {
-  weekNo: number;
-  status: ClaimStatus;
-  requestedAt: string;
-  /** True when the current user is the other party (B) rather than the claimant (A). */
-  asOtherParty: boolean;
-}
-
 export type DayState = "complete" | "partial" | "open" | "missed" | "future";
 
 export interface DayProgress {
@@ -49,16 +35,6 @@ export interface DayProgress {
   missedReason?: "empty" | "partial";
   /** Trained that day (common workouts). Does not change whether the day is complete. */
   workout: boolean;
-}
-
-export type WeekState = "future" | "open" | "pending" | "met" | "unmet";
-
-export interface WeekProgress {
-  weekNo: number;
-  start: IsoDate;
-  end: IsoDate;
-  state: WeekState;
-  final: boolean;
 }
 
 export type WorkoutWeekState = "future" | "open" | "met" | "unmet";
@@ -87,27 +63,15 @@ export interface Progress {
   daysUntilStart: number;
   completeDays: number;
   days: DayProgress[];
-  weeks: WeekProgress[];
   workouts: WorkoutWeek[];
   status: LabelStatus;
   labelAwarded: boolean;
   /** Yesterday's date when it can still be filled in and is not complete yet. */
   yesterdayOpen: IsoDate | null;
-  /** After the retention date: only the saved end result remains (days and weeks are empty). */
+  /** After the retention date: only the saved end result remains (days and workouts are empty). */
   archived?: boolean;
-  /** Only when archived: common people weeks met. */
-  weeksMet?: number;
   /** Only when archived: common workouts weeks met. */
   workoutWeeksMet?: number;
-}
-
-export interface IncomingClaim {
-  id: string;
-  claimantId: string;
-  claimantName: string;
-  weekNo: number;
-  note: string | null;
-  requestedAt: string;
 }
 
 export interface ParticipantCounter {
@@ -120,25 +84,6 @@ export interface Profile {
   displayName: string;
   isAdmin: boolean;
 }
-
-/** A's own claim, as shown on the Week screen. Status "expired" is computed by the server. */
-export interface ClaimView {
-  id: string;
-  weekNo: number;
-  otherName: string;
-  isFreeText: boolean;
-  note: string | null;
-  status: ClaimStatus;
-  declineReason: "not_true" | "already_knew" | null;
-  requestedAt: string;
-}
-
-export interface ParticipantRef {
-  id: string;
-  displayName: string;
-}
-
-export type ClaimDecision = "confirm" | "not_true" | "already_knew";
 
 /** hard: what is difficult, missing: what they miss, more / less: what they want to see more or less of. */
 export type FeedbackKind = "hard" | "missing" | "more" | "less";
@@ -164,7 +109,6 @@ export interface MyData {
   joinedOn: IsoDate;
   consents: Consent[];
   checkIns: number;
-  claims: number;
   feedback: number;
 }
 
@@ -181,20 +125,6 @@ export interface AdminParticipant {
   progress: Progress;
   afterMidnightDays: IsoDate[];
   label: { awardedAt: string; note: string | null } | null;
-}
-
-export interface AdminClaim {
-  id: string;
-  weekNo: number;
-  claimantName: string;
-  otherName: string;
-  isFreeText: boolean;
-  note: string | null;
-  status: ClaimStatus;
-  declineReason: "not_true" | "already_knew" | null;
-  adminNote: string | null;
-  requestedAt: string;
-  respondedAt: string | null;
 }
 
 export interface AdminFeedback extends FeedbackItem {
@@ -226,15 +156,7 @@ export interface Backend {
   getProgress(): Promise<Progress>;
   getCheckIn(day: IsoDate): Promise<CheckIn | null>;
   submitCheckIn(day: IsoDate, items: CheckInItems): Promise<CheckIn>;
-  getIncomingClaims(): Promise<IncomingClaim[]>;
   getCounter(): Promise<ParticipantCounter>;
-
-  // Week (common people)
-  getMyClaims(): Promise<ClaimView[]>;
-  searchParticipants(query: string): Promise<ParticipantRef[]>;
-  createClaim(weekNo: number, other: { userId: string } | { name: string }, note: string | null): Promise<void>;
-  respondToClaim(claimId: string, decision: ClaimDecision): Promise<void>;
-  blockClaimant(userId: string): Promise<void>;
 
   // Feedback
   getMyFeedback(): Promise<FeedbackItem[]>;
@@ -249,8 +171,6 @@ export interface Backend {
 
   // Beheer
   adminParticipants(): Promise<AdminParticipant[]>;
-  adminClaims(): Promise<AdminClaim[]>;
-  adminDecideClaim(claimId: string, approve: boolean, note: string | null): Promise<void>;
   /** force: award to someone who is not finished_eligible; needs a note. */
   adminSetLabel(userId: string, award: boolean, note: string | null, force?: boolean): Promise<void>;
   /** Awards to the listed people who are finished_eligible and have no label yet. Returns how many. */

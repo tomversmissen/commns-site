@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { TestDb, ams, type Uid } from "./harness";
 import { addDays } from "../../src/lib/dates";
 
-// common workouts (migration 10): train 5 days a week, in the common people weeks 2-8, 9-15, 16-22, 23-29 January.
+// common workouts (migration 10): train 5 days a week, in the weeks 2-8, 9-15, 16-22, 23-29 January.
 let db: TestDb;
 let anna: Uid, bram: Uid, cas: Uid, admin: Uid;
 
@@ -28,12 +28,6 @@ beforeAll(async () => {
   await checkInDays(anna, "2027-01-02", "2027-01-08", (i) => i !== 3 && i !== 6);
   await checkInDays(bram, "2027-01-02", "2027-01-08", (i) => i < 4);
   await checkInDays(cas, "2027-01-02", "2027-01-06", () => true);
-  // common people week 1 met for everyone (counts for both), so only common workouts decides.
-  await db.setClock(ams("2027-01-06", "21:30"));
-  for (const [a, b] of [[anna, bram], [cas, admin]]) {
-    const [{ create_claim }] = await db.as<{ create_claim: string }>(a, "select public.create_claim(1, $1, null)", [b]);
-    await db.as(b, "select public.respond_to_claim($1, 'confirm')", [create_claim]);
-  }
 }, 30_000);
 
 describe("saving a check-in", () => {

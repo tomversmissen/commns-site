@@ -7,7 +7,7 @@ import { ErrorState, TodaySkeleton } from "../components/States";
 import { errorText, formatDate, formatShort, t } from "../strings";
 import { formatMinutes } from "../lib/dates";
 import { adminStats as stats, feedbackCsv, toCsv } from "../lib/csv";
-import type { AdminClaim, AdminFeedback, AdminParticipant, ChallengeConfig, FeedbackKind, LabelStatus } from "../backend/types";
+import type { AdminFeedback, AdminParticipant, ChallengeConfig, FeedbackKind, LabelStatus } from "../backend/types";
 
 type Filter = "all" | LabelStatus | "awarded" | "after_midnight";
 type Sort = "name" | "days" | "status";
@@ -21,8 +21,8 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
   const data = useAsync(async () => {
     const profile = await backend.getProfile();
     if (!profile?.isAdmin) return { allowed: false as const };
-    const [people, claims, feedback, config] = await Promise.all([backend.adminParticipants(), backend.adminClaims(), backend.adminFeedback(), backend.getConfig()]);
-    return { allowed: true as const, people, claims, feedback, config };
+    const [people, feedback, config] = await Promise.all([backend.adminParticipants(), backend.adminFeedback(), backend.getConfig()]);
+    return { allowed: true as const, people, feedback, config };
   }, [refreshKey, version]);
 
   if (!data.data) return data.status === "error" ? <ErrorState onRetry={reload} /> : <TodaySkeleton />;
@@ -33,9 +33,8 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
       </div>
     );
   }
-  const { people, claims, feedback, config } = data.data;
+  const { people, feedback, config } = data.data;
   const participants = people.filter((p) => p.participant);
-  const toReview = claims.filter((c) => c.isFreeText && c.status === "pending");
   const eligible = participants.filter((p) => p.progress.status === "finished_eligible" && !p.label);
 
   return (
@@ -53,95 +52,16 @@ export default function Admin({ refreshKey }: { refreshKey: number }) {
         </div>
         <div><dt>{t.admin.summary.eligible}</dt><dd>{eligible.length}</dd></div>
         <div><dt>{t.admin.summary.awarded}</dt><dd>{people.filter((p) => p.label).length}</dd></div>
-        <div><dt>{t.admin.summary.toReview}</dt><dd>{toReview.length}</dd></div>
       </dl>
 
-      <ReviewSection claims={claims} onChanged={reload} />
       <FeedbackSection feedback={feedback} />
       <LabelSection eligible={eligible} onChanged={reload} />
       <ParticipantsSection people={people} config={config} onChanged={reload} />
-      <DeclinedSection claims={claims} />
       <CleanupSection refreshKey={refreshKey} />
       <InactiveSection refreshKey={refreshKey} />
       <ExportSection people={people} config={config} />
       <ConfigSection config={config} />
     </div>
-  );
-}
-
-// ---------- Free text claims ----------
-
-function ReviewSection({ claims, onChanged }: { claims: AdminClaim[]; onChanged: () => void }) {
-  const open = claims.filter((c) => c.isFreeText && c.status === "pending");
-  const decided = claims.filter((c) => c.isFreeText && (c.status === "admin_approved" || c.status === "admin_rejected"));
-  return (
-    <section class="stack" aria-labelledby="adm-review">
-      <h2 id="adm-review" class="lbl">{t.admin.reviewTitle}</h2>
-      <p class="muted small">{t.admin.reviewIntro}</p>
-      {open.length === 0 && <p class="card muted">{t.admin.reviewEmpty}</p>}
-      {open.map((c) => (
-        <ReviewCard key={c.id} claim={c} onChanged={onChanged} />
-      ))}
-      {decided.length > 0 && (
-        <details class="admin-details">
-          <summary>{t.admin.decidedTitle} ({decided.length})</summary>
-          <ul class="admin-list">
-            {decided.map((c) => (
-              <li key={c.id}>
-                <span>{t.admin.claimLine(c.claimantName, c.otherName, c.weekNo)}</span>
-                <span class="muted small">
-                  {c.status === "admin_approved" ? t.admin.approved : t.admin.rejected}
-                  {c.respondedAt && ` · ${formatDate(c.respondedAt)}`}
-                  {c.adminNote && ` · ${c.adminNote}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </section>
-  );
-}
-
-function ReviewCard({ claim, onChanged }: { claim: AdminClaim; onChanged: () => void }) {
-  const backend = useBackend();
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function decide(approve: boolean) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await backend.adminDecideClaim(claim.id, approve, note.trim() || null);
-      onChanged();
-    } catch (e) {
-      setError(errorText(e));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <article class="card stack admin-claim">
-      <p class="admin-claim-line">{t.admin.claimLine(claim.claimantName, claim.otherName, claim.weekNo)}</p>
-      {claim.note && <p class="quote">“{claim.note}”</p>}
-      <p class="muted small">{formatDate(claim.requestedAt)}</p>
-      <input
-        type="text"
-        class="admin-input"
-        maxLength={200}
-        placeholder={t.admin.notePlaceholder}
-        aria-label={t.admin.notePlaceholder}
-        value={note}
-        onInput={(e) => setNote((e.target as HTMLInputElement).value)}
-      />
-      <div class="actions-row">
-        <button type="button" class="btn" onClick={() => decide(true)} disabled={busy}>{t.admin.approve}</button>
-        <button type="button" class="btn-ghost" onClick={() => decide(false)} disabled={busy}>{t.admin.reject}</button>
-      </div>
-      {error && <p class="err" role="alert">{error}</p>}
-    </article>
   );
 }
 
@@ -281,7 +201,7 @@ function ParticipantsSection({ people, config, onChanged }: { people: AdminParti
       </div>
       {shown.length === 0 && <p class="muted">{t.admin.none}</p>}
       <ul class="admin-people">
-        {shown.map((p) => <PersonRow key={p.id} p={p} weeks={config.commonPeopleWeeks} onChanged={onChanged} />)}
+        {shown.map((p) => <PersonRow key={p.id} p={p} weeks={config.goalWeeks} onChanged={onChanged} />)}
       </ul>
     </section>
   );
@@ -327,7 +247,7 @@ function PersonRow({ p, weeks, onChanged }: { p: AdminParticipant; weeks: number
       {p.participant && (
         <>
           <p class="small admin-numbers">
-            {t.admin.daysLine(s.complete, s.elapsed, s.missed)} · {t.admin.weeksLine(s.weeksMet, s.workoutWeeksMet, weeks)}
+            {t.admin.daysLine(s.complete, s.elapsed, s.missed)} · {t.admin.weeksLine(s.workoutWeeksMet, weeks)}
           </p>
           <div class="mini-grid" role="img" aria-label={t.admin.daysLine(s.complete, s.elapsed, s.missed)}>
             {p.progress.days.map((d) => (
@@ -382,32 +302,6 @@ function PersonRow({ p, weeks, onChanged }: { p: AdminParticipant; weeks: number
       )}
       {error && <p class="err" role="alert">{error}</p>}
     </li>
-  );
-}
-
-// ---------- Declined claims ----------
-
-function DeclinedSection({ claims }: { claims: AdminClaim[] }) {
-  const declined = claims.filter((c) => c.status === "declined");
-  return (
-    <section class="stack" aria-labelledby="adm-declined">
-      <h2 id="adm-declined" class="lbl">{t.admin.declinedTitle}</h2>
-      {declined.length === 0 ? (
-        <p class="muted small">{t.admin.declinedEmpty}</p>
-      ) : (
-        <ul class="admin-list card">
-          {declined.map((c) => (
-            <li key={c.id}>
-              <span>{t.admin.claimLine(c.claimantName, c.otherName, c.weekNo)}</span>
-              <span class="muted small">
-                {c.declineReason ? t.admin.declineReason[c.declineReason] : ""}
-                {c.respondedAt && ` · ${formatDate(c.respondedAt)}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 
@@ -479,7 +373,7 @@ function downloadCsv(name: string, csv: string) {
 }
 
 function ExportSection({ people, config }: { people: AdminParticipant[]; config: ChallengeConfig }) {
-  const download = () => downloadCsv("commns-deelnemers", toCsv(people, config.commonPeopleWeeks));
+  const download = () => downloadCsv("commns-deelnemers", toCsv(people, config.goalWeeks));
   return (
     <section class="card stack" aria-labelledby="adm-export">
       <h2 id="adm-export" class="lbl">{t.admin.exportTitle}</h2>
@@ -496,10 +390,7 @@ function ConfigSection({ config }: { config: ChallengeConfig }) {
   const rows: [string, string][] = [
     [c.period, `${formatDate(`${config.startDate}T12:00:00Z`)} – ${formatDate(`${config.endDate}T12:00:00Z`)}`],
     [c.grace, formatMinutes(config.graceMinutes)],
-    [c.expiry, t.admin.hours(config.claimExpiryHours)],
-    [c.maxClaims, String(config.maxClaimsPerWeek)],
     [c.workouts, String(config.workoutsPerWeek)],
-    [c.bothCount, config.claimCountsForBoth ? t.admin.yes : t.admin.no],
     [t.admin.retention, formatDate(`${config.retentionDate}T12:00:00Z`)],
   ];
   return (

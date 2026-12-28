@@ -26,7 +26,6 @@ export function App() {
   const [backend, setBackend] = useState<Backend | null | undefined>(undefined);
   const [route, setRoute] = useState<Route>(readRoute);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [incoming, setIncoming] = useState(0);
   const [deleted, setDeleted] = useState(false);
   const [auth, setAuth] = useState<AuthState | undefined>(undefined);
   const bump = () => setRefreshKey((n) => n + 1);
@@ -63,12 +62,6 @@ export function App() {
     });
   }, [backend]);
 
-  // Badge on the Week tab: confirmations waiting for me.
-  useEffect(() => {
-    if (!backend || deleted || auth !== "ready") return;
-    backend.getIncomingClaims().then((c) => setIncoming(c.length), () => {});
-  }, [backend, refreshKey, route, deleted, auth]);
-
   const ready = auth === "ready" && !deleted;
 
   let screen;
@@ -80,7 +73,7 @@ export function App() {
   else if (auth === "signed_out") screen = <Login onDone={refreshAuth} />;
   else if (auth === "needs_profile") screen = <Welcome onDone={refreshAuth} />;
   else if (route === "today") screen = <Today refreshKey={refreshKey} />;
-  else if (route === "week") screen = <Week refreshKey={refreshKey} onChanged={bump} />;
+  else if (route === "week") screen = <Week refreshKey={refreshKey} />;
   else if (route === "feedback") screen = <Feedback refreshKey={refreshKey} />;
   else if (route === "me") screen = <Me refreshKey={refreshKey} onDeleted={() => setDeleted(true)} />;
   else if (route === "admin") screen = <AdminLoader refreshKey={refreshKey} />;
@@ -88,9 +81,9 @@ export function App() {
 
   // Three tabs. Feedback lives under Ik (block at the bottom of Ik), so Ik stays active there.
   const tabs = [
-    ["today", "#/", t.nav.today, 0],
-    ["week", "#/week", t.nav.week, incoming],
-    ["me", "#/me", t.nav.me, 0],
+    ["today", "#/", t.nav.today],
+    ["week", "#/week", t.nav.week],
+    ["me", "#/me", t.nav.me],
   ] as const;
   const activeTab = route === "feedback" || route === "admin" || route === "privacy" ? "me" : route;
 
@@ -109,16 +102,9 @@ export function App() {
       <main id="main">{screen}</main>
       {ready && (
         <nav class="tabs" aria-label="Hoofdmenu">
-          {tabs.map(([r, href, label, badge]) => (
+          {tabs.map(([r, href, label]) => (
             <a key={r} href={href} aria-current={activeTab === r ? "page" : undefined}>
-              <span class="tab-label">
-                {label}
-                {badge > 0 && (
-                  <span class="badge" aria-label={t.confirmations.waiting(badge)}>
-                    {badge}
-                  </span>
-                )}
-              </span>
+              <span class="tab-label">{label}</span>
             </a>
           ))}
         </nav>

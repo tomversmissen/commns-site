@@ -6,9 +6,8 @@ export function adminStats(p: AdminParticipant) {
   const elapsed = days.filter((d) => d.state !== "future").length;
   const missed = days.filter((d) => d.state === "missed").length;
   const archived = p.progress.archived;
-  const weeksMet = archived ? p.progress.weeksMet ?? 0 : p.progress.weeks.filter((w) => w.state === "met").length;
   const workoutWeeksMet = archived ? p.progress.workoutWeeksMet ?? 0 : p.progress.workouts.filter((w) => w.state === "met").length;
-  return { elapsed, missed, weeksMet, workoutWeeksMet, complete: p.progress.completeDays };
+  return { elapsed, missed, workoutWeeksMet, complete: p.progress.completeDays };
 }
 
 /** Quotes a CSV field and neutralises spreadsheet formulas (a name starting with = is shown as text). */
@@ -19,11 +18,11 @@ export function csvField(v: string | number): string {
 }
 
 export function toCsv(people: AdminParticipant[], weeks: number): string {
-  const head = ["naam", "e-mail", "doet mee", "status", "dagen compleet", "dagen verstreken", "gemist", `weken common people (van ${weeks})`, `weken common workouts (van ${weeks})`, "na middernacht", "label sinds", "label notitie"];
+  const head = ["naam", "e-mail", "doet mee", "status", "dagen compleet", "dagen verstreken", "gemist", `weken common workouts (van ${weeks})`, "na middernacht", "label sinds", "label notitie"];
   const rows = people.map((p) => {
     const s = adminStats(p);
     return [
-      p.displayName, p.email ?? "", p.participant ? "ja" : "nee", p.progress.status, s.complete, s.elapsed, s.missed, s.weeksMet, s.workoutWeeksMet,
+      p.displayName, p.email ?? "", p.participant ? "ja" : "nee", p.progress.status, s.complete, s.elapsed, s.missed, s.workoutWeeksMet,
       p.afterMidnightDays.join(" "), p.label?.awardedAt.slice(0, 10) ?? "", p.label?.note ?? "",
     ];
   });

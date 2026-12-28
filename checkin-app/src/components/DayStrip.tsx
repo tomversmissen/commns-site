@@ -1,5 +1,5 @@
 import { t } from "../strings";
-import type { DayProgress, Progress, WeekProgress, WorkoutWeek } from "../backend/types";
+import type { DayProgress, Progress, WorkoutWeek } from "../backend/types";
 
 
 const weekdayNames = ["zo", "ma", "di", "wo", "do", "vr", "za"];
@@ -35,12 +35,14 @@ function cellLabel(d: DayProgress): string {
   return parts.join(", ");
 }
 
-/** One cell per challenge day, one row per common people week (rows start on the weekday of the first day). */
+/** One cell per challenge day, one row per week (rows start on the weekday of the first day). */
 export function DayStrip({ p }: { p: Progress }) {
-  const rows: { week?: WeekProgress; workouts?: WorkoutWeek; days: DayProgress[] }[] = [];
+  const rows: { workouts?: WorkoutWeek; days: DayProgress[] }[] = [];
   for (let i = 0; i < p.days.length; i += 7) {
-    rows.push({ week: p.weeks[i / 7], workouts: p.workouts[i / 7], days: p.days.slice(i, i + 7) });
+    rows.push({ workouts: p.workouts[i / 7], days: p.days.slice(i, i + 7) });
   }
+  // The last row (30 and 31 January) has no weekly goal; only say so when there are weekly goals at all.
+  const hasGoals = p.workouts.length > 0;
 
   return (
     <section class="card strip" aria-labelledby="strip-title">
@@ -73,21 +75,16 @@ export function DayStrip({ p }: { p: Progress }) {
               );
             })}
             <span class="week-state">
-              <span class="sr-only">{row.week ? t.strip.week(row.week.weekNo) : t.strip.lastDays}: </span>
-              {row.week?.state === "future" ? null : row.week ? (
-                <>
-                  <span class={`ws-line week-${row.week.state}`}>
-                    <span class="ws-key">{t.strip.people}</span> {t.strip.weekState[row.week.state]}
+              <span class="sr-only">{row.workouts ? t.strip.week(row.workouts.weekNo) : t.strip.lastDays}: </span>
+              {row.workouts ? (
+                row.workouts.state !== "future" && (
+                  <span class={`ws-line week-${row.workouts.state}`}>
+                    <span class="ws-key">{t.strip.workouts}</span>{" "}
+                    {t.strip.workoutCount(row.workouts.count, row.workouts.target)}
                   </span>
-                  {row.workouts && (
-                    <span class={`ws-line week-${row.workouts.state}`}>
-                      <span class="ws-key">{t.strip.workouts}</span>{" "}
-                      {t.strip.workoutCount(row.workouts.count, row.workouts.target)}
-                    </span>
-                  )}
-                </>
+                )
               ) : (
-                <span class="ws-line week-none">{t.strip.weekState.none}</span>
+                hasGoals && <span class="ws-line week-none">{t.strip.weekState.none}</span>
               )}
             </span>
           </div>

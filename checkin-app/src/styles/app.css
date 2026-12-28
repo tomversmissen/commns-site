@@ -292,35 +292,6 @@ main {
   width: 44px;
   height: auto;
 }
-
-/* ---------- Notices ---------- */
-
-.notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border: 1.5px solid var(--c-ink);
-  border-radius: var(--radius-lg);
-  background: var(--c-paper);
-  color: var(--c-ink);
-  text-decoration: none;
-}
-.notice b {
-  display: block;
-  font-weight: 400;
-}
-.notice-sub {
-  display: block;
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
-}
-.notice-cta {
-  flex: none;
-  font-size: var(--fs-sm);
-  font-weight: 400;
-}
 .prompt {
   display: flex;
   align-items: center;
@@ -469,17 +440,6 @@ main {
 .rule-on .thumb {
   background: var(--c-paper);
   transform: translateX(20px);
-}
-.question {
-  display: grid;
-  gap: var(--space-2);
-}
-.question p {
-  margin: 0;
-}
-.question-text {
-  font: 400 var(--fs-lg) / 1.3 var(--font-display);
-  letter-spacing: -0.01em;
 }
 .hint {
   margin: 0;
@@ -953,43 +913,6 @@ span .link {
   align-items: center;
   gap: 6px;
 }
-.badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: var(--c-accent);
-  color: var(--c-ink);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-/* ---------- Week ---------- */
-
-.incoming {
-  display: grid;
-  gap: var(--space-3);
-}
-.incoming-card {
-  display: grid;
-  gap: var(--space-3);
-  border-color: var(--c-ink);
-}
-.incoming-body {
-  margin: 0;
-  font: 400 var(--fs-lg) / 1.35 var(--font-display);
-  letter-spacing: -0.01em;
-}
-.quote {
-  margin: 0;
-  color: var(--c-soft);
-}
-.incoming-card .muted,
-.incoming-card .err {
-  margin: 0;
-}
 .weeks {
   display: grid;
   gap: var(--space-4);
@@ -1029,85 +952,9 @@ span .link {
   border-color: var(--c-ink);
   color: var(--c-on-ink);
 }
-.state-pending {
-  border-color: var(--c-ink);
-  color: var(--c-ink);
-}
 .state-future,
 .state-unmet {
   color: var(--c-muted);
-}
-.claims {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-.claim {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px var(--space-3);
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--c-line);
-  font-size: var(--fs-sm);
-}
-.claim-name {
-  font-weight: 400;
-}
-.claim-status {
-  color: var(--c-soft);
-  text-align: right;
-}
-.claim-confirmed .claim-status,
-.claim-admin_approved .claim-status {
-  color: var(--c-ink);
-  font-weight: 400;
-}
-.claim-hint {
-  grid-column: 1 / -1;
-}
-.claim-form {
-  display: grid;
-  gap: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--c-line);
-}
-.claim-form-title {
-  margin: 0;
-  font: 400 var(--fs-md) / 1.3 var(--font-display);
-}
-.claim-form .link {
-  justify-self: start;
-}
-.results {
-  list-style: none;
-  margin: var(--space-1) 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.result {
-  appearance: none;
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1.5px solid var(--c-field);
-  border-radius: var(--radius-pill);
-  background: var(--c-paper);
-  font-size: var(--fs-sm);
-  font-weight: 400;
-  cursor: pointer;
-}
-.chosen {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--c-bg);
-  font-weight: 400;
 }
 .field input[type="search"] {
   width: 100%;
@@ -1345,9 +1192,6 @@ span .link {
   margin: 0;
   font: 400 var(--fs-lg) / 1.1 var(--font-display);
   font-variant-numeric: tabular-nums;
-}
-.admin-claim-line {
-  font-weight: 400;
 }
 .admin-input {
   width: 100%;

@@ -41,7 +41,6 @@ export function Me({ refreshKey, onDeleted }: { refreshKey: number; onDeleted: (
           <div><dt>{t.me.email}</dt><dd>{d.email ?? "–"}</dd></div>
           <div><dt>{t.me.joined}</dt><dd>{formatDate(`${d.joinedOn}T12:00:00Z`)}</dd></div>
           <div><dt>{t.me.checkIns}</dt><dd>{d.checkIns}</dd></div>
-          <div><dt>{t.me.claims}</dt><dd>{d.claims}</dd></div>
           <div><dt>{t.me.feedback}</dt><dd>{d.feedback}</dd></div>
         </dl>
         <p class="muted small">{t.me.retention}</p>

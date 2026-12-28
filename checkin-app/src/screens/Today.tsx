@@ -15,10 +15,9 @@ export function Today({ refreshKey }: { refreshKey: number }) {
   const [retry, setRetry] = useState(0);
 
   const data = useAsync(async () => {
-    const [config, progress, incoming, counter] = await Promise.all([
+    const [config, progress, counter] = await Promise.all([
       backend.getConfig(),
       backend.getProgress(),
-      backend.getIncomingClaims(),
       backend.getCounter(),
     ]);
     const today = progress.now.date;
@@ -28,7 +27,7 @@ export function Today({ refreshKey }: { refreshKey: number }) {
       inWindow ? backend.getCheckIn(today) : Promise.resolve(null),
       progress.yesterdayOpen ? backend.getCheckIn(yesterday) : Promise.resolve(null),
     ]);
-    return { config, progress, incoming, counter, today, inWindow, yesterday, todayCheckIn, yesterdayCheckIn };
+    return { config, progress, counter, today, inWindow, yesterday, todayCheckIn, yesterdayCheckIn };
   }, [refreshKey, saves, retry]);
 
   if (!data.data) {
@@ -43,16 +42,6 @@ export function Today({ refreshKey }: { refreshKey: number }) {
   return (
     <div class="screen today" aria-busy={data.status === "loading"}>
       <ProgressHero p={p} />
-
-      {d.incoming.length > 0 && (
-        <a class="notice" href="#/week">
-          <span>
-            <b>{t.confirmations.waiting(d.incoming.length)}</b>
-            <span class="notice-sub">{d.incoming.map((c) => t.confirmations.from(c.claimantName, c.weekNo)).join(" · ")}</span>
-          </span>
-          <span class="notice-cta">{t.confirmations.open} →</span>
-        </a>
-      )}
 
       {p.yesterdayOpen && !showYesterday && (
         <div class="prompt">
@@ -106,9 +95,8 @@ export function Today({ refreshKey }: { refreshKey: number }) {
       {p.archived && (
         <section class="card stack" aria-labelledby="archive-title">
           <h2 id="archive-title" class="lbl">{t.archive.title}</h2>
-          <p class="small">{t.archive.weeks(p.weeksMet ?? 0, d.config.commonPeopleWeeks)}</p>
           {d.config.workoutsPerWeek > 0 && (
-            <p class="small">{t.archive.workoutWeeks(p.workoutWeeksMet ?? 0, d.config.commonPeopleWeeks)}</p>
+            <p class="small">{t.archive.workoutWeeks(p.workoutWeeksMet ?? 0, d.config.goalWeeks)}</p>
           )}
           <p class="muted small">{t.archive.body(formatDate(`${d.config.retentionDate}T12:00:00Z`))}</p>
         </section>

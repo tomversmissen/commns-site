@@ -1,6 +1,6 @@
 // All text participants see. Dutch, calm, direct. The brand name is always lowercase: commns.
-// Habit names stay English (decided by Steffen). Six habits (decision 15 December 2026): four every day,
-// common workouts (5 trainings a week) and common people (one new person a week).
+// Habit names stay English (decided by Steffen). Five habits: four every day and common workouts
+// (5 trainings a week). common people left the challenge on 28 December 2026 (decision Steffen).
 // The internal key "foods" stays; the name is "common food".
 
 export type DailyRuleKey = "mornings" | "foods" | "hours" | "steps";
@@ -9,10 +9,9 @@ export type DailyRuleKey = "mornings" | "foods" | "hours" | "steps";
  * short: always visible under the name. explain: the longer text behind "Uitleg".
  * Rules confirmed by Steffen on 24 December 2026: nothing ultra-processed (processed is fine),
  * no social media the first 3 hours after getting up (every day), a training is at least
- * 45 minutes (a brisk walk does not count, the run on 2 January does), getting to know someone
- * online or by chatting counts, mornings also at the weekend.
+ * 45 minutes (a brisk walk does not count, the run on 2 January does), mornings also at the weekend.
  */
-export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string; short: string; explain: string }> = {
+export const rules: Record<DailyRuleKey | "workouts", { name: string; short: string; explain: string }> = {
   mornings: {
     name: "common mornings",
     short: "Voor 6:00 uit bed.",
@@ -39,12 +38,6 @@ export const rules: Record<DailyRuleKey | "workouts" | "people", { name: string;
     explain:
       "Vijf trainingen per week, van zaterdag tot en met vrijdag. Een training duurt minstens 45 minuten; een stevige wandeling telt niet, de run van 2 januari wel. Vink elke dag aan of je trainde, een dag zonder training telt gewoon als compleet. Tip: zet je trainingen aan het begin van de week in je agenda.",
   },
-  people: {
-    name: "common people",
-    short: "Elke week iemand nieuw leren kennen.",
-    explain:
-      "Elke week leer je minstens één nieuw iemand uit de community kennen, en die persoon bevestigt het in de app. Online telt ook: even appen en elkaar echt leren kennen is genoeg. Tip: vraag iemand mee voor koffie of een training, of stuur iemand uit de groep een berichtje.",
-  },
 };
 
 /**
@@ -57,7 +50,7 @@ export const dayLines: string[] = [
   "Eerste maandag, gewoon doen",
   "Niemand heeft om 6 uur zin, je staat toch op",
   "Woensdag, de week is al half voorbij",
-  "Al iemand nieuw leren kennen deze week? Je hebt nog tot en met morgen",
+  "Donderdag, de eerste week is bijna rond",
   "Laatste dag van week 1, staan je 5 trainingen erop?",
   "Week 2, nu begint het pas echt",
   "Geen training vandaag? Die 10.000 stappen moeten nog steeds",
@@ -69,24 +62,24 @@ export const dayLines: string[] = [
   "Halverwege, kijk even terug wat je al gedaan hebt",
   "Zondagochtend voor 6 uur op, je bent echt niet de enige",
   "Blue Monday? Wij noemen het gewoon maandag",
-  "Er zitten nog genoeg mensen in de community die je nog niet kent",
+  "Deel je ochtend eens in de groep, er leest altijd wel iemand mee",
   "Nu stoppen de meeste voornemens, goed dat dit geen voornemen is",
   "Twee derde gedaan, en in december twijfelde je nog",
   "Laatste dag van week 3, nog een training nodig? Vanavond dan",
   "De laatste week, gewoon doorgaan nu",
   "Geen zin vandaag? Komt meestal vanzelf als je eenmaal bezig bent",
   "Laatste maandag van de challenge, die wekker ken je inmiddels wel",
-  "Train eens met iemand nieuw, workout en common people in één keer",
+  "Train eens samen met iemand uit de groep, dan sla je minder snel over",
   "Nog 5 dagen, dit kun je inmiddels met je ogen dicht",
   "Wat nu vanzelf gaat, kostte een maand geleden nog moeite",
-  "Laatste weekdoel vandaag, daarna nog 2 dagen",
-  "Geen weekdoelen meer, alleen nog je vier vinkjes",
+  "Laatste dag om je 5 trainingen te halen, daarna nog 2 dagen",
+  "Geen trainingsdoel meer, alleen nog je vier vinkjes",
   "Laatste dag, je deed het niet alleen en dat was precies de bedoeling",
 ];
 
 export const dailyRuleOrder: DailyRuleKey[] = ["mornings", "foods", "hours", "steps"];
-/** The six habits in the order they are introduced. */
-export const habitOrder = [...dailyRuleOrder, "workouts", "people"] as const;
+/** The five habits in the order they are introduced. */
+export const habitOrder = [...dailyRuleOrder, "workouts"] as const;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -141,14 +134,11 @@ export const t = {
     legendToday: "vandaag",
     legendFuture: "nog niet",
     legendWorkout: "getraind",
-    perWeek: "per week",
-    people: "people",
     workouts: "workouts",
     workoutCount: (n: number, target: number) => `${n}/${target}`,
     weekState: {
       none: "geen weekdoel",
       open: "open",
-      pending: "wacht",
       met: "gehaald",
       unmet: "niet gehaald",
       future: "",
@@ -165,14 +155,8 @@ export const t = {
     },
   },
 
-  rulesIntro: { title: "De zes gewoontes" },
+  rulesIntro: { title: "De vijf gewoontes" },
   dayLine: (n: number) => `Zin van dag ${n}`,
-
-  confirmations: {
-    waiting: (n: number) => `${n} ${plural(n, "bevestiging wacht", "bevestigingen wachten")} op je`,
-    from: (name: string, week: number) => `${name}, week ${week}`,
-    open: "Bekijken",
-  },
 
   yesterday: {
     prompt: "Gisteren kun je vandaag nog invullen, tot 23:59.",
@@ -226,76 +210,28 @@ export const t = {
 
   counter: {
     line: (inRunning: number, total: number) => `${inRunning} van ${total} deelnemers nog in de running`,
-    explain: "Nog in de running betekent: nog geen dag en geen week gemist.",
+    explain: "Nog in de running betekent: nog geen dag en geen trainingsweek gemist.",
   },
 
   week: {
-    kicker: "common people",
-    sub: "5 keer trainen en iemand nieuw leren kennen",
+    kicker: "common workouts",
+    sub: (n: number) => `${n} keer trainen per week`,
     workoutsValue: (n: number, target: number) => `${n} van ${target}`,
-    peopleNone: "nog niemand",
     dataWorkouts: "common workouts",
-    dataPeople: "common people",
     title: (n: number) => `Week ${n}`,
-    titleNone: "common people",
-    intro: "Leer elke week minstens één nieuw persoon uit de community kennen. Die persoon bevestigt het hier in de app.",
+    titleNone: "common workouts",
     range: (from: string, to: string) => `${from} – ${to}`,
-    state: { future: "nog niet", open: "open", pending: "in afwachting", met: "gehaald", unmet: "niet gehaald" },
-    questionTitle: "Vraag van de week",
-    questionHint: "Weet je niet waar je moet beginnen? Vraag bijvoorbeeld:",
-    questions: [
-      "Wat wil jij deze maand eindelijk eens volhouden?",
-      "Hoe laat stond jij vanochtend op, eerlijk?",
-      "Wat is jouw favoriete training, en waarom?",
-      "Wat neem jij mee uit deze maand?",
-    ],
-    lastDays: "30 en 31 januari hebben geen weekdoel voor common people en common workouts. De vier dagelijkse gewoontes gelden wel.",
-    incomingTitle: (n: number) => (n === 1 ? "Iemand wacht op jouw bevestiging" : `${n} mensen wachten op jouw bevestiging`),
-    incomingBody: (name: string, week: number) => `${name} zegt dat jullie elkaar in week ${week} hebben leren kennen.`,
-    timeLeft: (h: number) => (h < 1 ? "nog minder dan een uur om te reageren" : `nog ${h} uur om te reageren`),
-    hoursLeftShort: (h: number) => (h < 1 ? "nog minder dan een uur" : `nog ${h} uur`),
-    confirm: "Bevestigen",
-    notTrue: "Klopt niet",
-    alreadyKnew: "Kenden we al",
-    block: (name: string) => `${name} blokkeren`,
-    blockConfirm: (name: string) => `${name} kan je dan geen verzoeken meer sturen. ${name} krijgt daar geen melding van.`,
-    blockYes: "Blokkeren",
+    state: { future: "nog niet", open: "open", met: "gehaald", unmet: "niet gehaald" },
+    lastDays: "30 en 31 januari hebben geen weekdoel voor common workouts. De vier dagelijkse gewoontes gelden wel.",
     cancel: "Annuleren",
-    responded: "Dank je, verwerkt.",
-    formTitle: "Wie heb je deze week leren kennen?",
-    searchLabel: "Zoek een deelnemer",
-    searchPlaceholder: "Naam",
-    noResults: "Geen deelnemer gevonden met die naam.",
-    freeTextToggle: "Iemand die niet meedoet aan de challenge",
-    freeTextBack: "Toch een deelnemer zoeken",
-    freeTextLabel: "Naam",
-    freeTextHint: "Doet deze persoon niet mee, dan beoordeelt commns je verzoek. Alleen jij en de beheerder zien deze naam.",
-    noteLabel: "Waar leerden jullie elkaar kennen?",
-    send: "Vraag bevestiging",
-    sending: "Bezig…",
-    chosen: (name: string) => `Gekozen: ${name}`,
-    change: "Wijzigen",
-    sent: "Verstuurd. Je ziet hieronder wanneer er gereageerd is.",
-    claimStatus: {
-      pending: (name: string) => `wacht op ${name}`,
-      pendingAdmin: "wacht op beoordeling door commns",
-      confirmed: "bevestigd",
-      admin_approved: "goedgekeurd",
-      declined: "niet bevestigd",
-      expired: "verlopen, geen reactie",
-      admin_rejected: "niet goedgekeurd",
-    },
-    retryHint: "Telt niet mee. Je kunt deze week nog iemand anders opgeven.",
-    limitReached: "Je hebt het maximale aantal verzoeken voor deze week gedaan.",
   },
 
   archive: {
     title: "Wat bewaard is",
     body: (date: string) =>
-      `Op ${date} zijn alle check-ins, feedback en common people-verzoeken verwijderd. Alleen je eindstand en je label zijn bewaard.`,
-    weeks: (met: number, total: number) => `${met} van ${total} weken common people`,
+      `Op ${date} zijn alle check-ins en feedback verwijderd. Alleen je eindstand en je label zijn bewaard.`,
     workoutWeeks: (met: number, total: number) => `${met} van ${total} weken common workouts`,
-    weekClosed: "De challenge is afgelopen en de verzoeken zijn verwijderd.",
+    weekClosed: "De challenge is afgelopen.",
   },
 
   feedback: {
@@ -329,8 +265,8 @@ export const t = {
     feedbackTitle: "Feedback",
     feedbackBody: "Loop je ergens tegenaan, mis je iets of wil je ergens meer van? Laat het weten, alleen commns leest het.",
     feedbackButton: "Feedback geven",
-    nameLabel: "Je naam in de app",
-    nameHint: "Andere deelnemers zien alleen deze naam, nooit je e-mailadres.",
+    nameLabel: "Je naam",
+    nameHint: "Alleen commns ziet je naam, bij je check-ins en je feedback. Andere deelnemers zien hem niet.",
     save: "Opslaan",
     saved: "Opgeslagen.",
     consentTitle: "Toestemming",
@@ -340,14 +276,13 @@ export const t = {
     email: "E-mailadres",
     joined: "Aangemeld op",
     checkIns: "Check-ins",
-    claims: "Common people-verzoeken",
     feedback: "Feedback",
-    retention: "Check-ins, verzoeken en feedback worden na afloop van de challenge verwijderd. De precieze datum staat in de privacyverklaring.",
+    retention: "Check-ins en feedback worden na afloop van de challenge verwijderd. De precieze datum staat in de privacyverklaring.",
     privacy: "Privacyverklaring",
     signOut: "Uitloggen",
     admin: "Beheer",
     dangerTitle: "Account verwijderen",
-    dangerBody: "Dit verwijdert je account, je check-ins, je verzoeken en je feedback. Dit kan niet ongedaan worden gemaakt. Een bevestigde ontmoeting blijft voor de ander tellen, zonder je naam.",
+    dangerBody: "Dit verwijdert je account, je check-ins en je feedback. Dit kan niet ongedaan worden gemaakt.",
     deleteAccount: "Account verwijderen",
     deleteAccountYes: "Ja, verwijder alles",
     deleted: "Je account en je gegevens zijn verwijderd. Dank dat je meedeed.",
@@ -380,7 +315,7 @@ export const t = {
     title: "Welkom",
     intro: "Nog één stap, dan doe je mee met common habits.",
     participationTitle: "Meedoen",
-    participationBody: "Andere deelnemers zien je naam. Een common people-verzoek ziet alleen degene aan wie je het stuurt, en commns. Je check-ins en je feedback ziet alleen commns, zodat we weten wie pre-launch member wordt en wat er beter kan. Na de challenge wordt dit allemaal verwijderd, behalve je eindstand en je label.",
+    participationBody: "Je naam, je check-ins en je feedback ziet alleen commns, niet de andere deelnemers, zodat we weten wie pre-launch member wordt en wat er beter kan. Na de challenge worden je check-ins en je feedback verwijderd. Je eindstand en je label blijven.",
     participationCheck: "Ik doe mee en ga akkoord met de privacyverklaring.",
     privacyLink: "Lees de privacyverklaring",
     join: "Doe mee",
@@ -397,7 +332,6 @@ export const t = {
       running: "nog in de running",
       eligible: "klaar voor het label",
       awarded: "label gegeven",
-      toReview: "te beoordelen",
     },
     feedbackTitle: "Feedback",
     feedbackEmpty: "Nog geen feedback.",
@@ -405,19 +339,6 @@ export const t = {
     feedbackMore: (n: number) => `Toon alle ${n}`,
     feedbackExport: "Download als CSV, zonder namen",
     feedbackExportHint: "Alle feedback wordt verwijderd op de opruimdatum. Download hem daarvoor als je hem wilt bewaren.",
-    reviewTitle: "Te beoordelen",
-    reviewEmpty: "Er wacht niets op je.",
-    reviewIntro: "Iemand die niet meedoet kan zelf niet bevestigen. Jij beslist of de ontmoeting telt.",
-    claimLine: (who: string, other: string, week: number) => `${who} leerde ${other} kennen (week ${week})`,
-    notePlaceholder: "Notitie, alleen voor beheerders (optioneel)",
-    approve: "Telt",
-    reject: "Telt niet",
-    decidedTitle: "Eerder beoordeeld",
-    approved: "goedgekeurd",
-    rejected: "afgekeurd",
-    declinedTitle: "Afgewezen door de ander",
-    declinedEmpty: "Geen afgewezen verzoeken.",
-    declineReason: { not_true: "klopt niet", already_knew: "kenden elkaar al" } as Record<string, string>,
     labelTitle: "Label pre-launch member",
     labelIntro: "Het label gaat alleen naar wie definitief klaar is (vanaf 2 februari, alle weken afgerond). De app geeft het nooit vanzelf.",
     bulk: (n: number) => `Geef het label aan iedereen die klaar is (${n})`,
@@ -447,7 +368,7 @@ export const t = {
       finished_eligible: "klaar voor het label",
     } as Record<string, string>,
     daysLine: (complete: number, elapsed: number, missed: number) => `${complete} van ${elapsed} dagen compleet · ${missed} gemist`,
-    weeksLine: (met: number, workoutsMet: number, total: number) => `people ${met}/${total} · workouts ${workoutsMet}/${total}`,
+    weeksLine: (workoutsMet: number, total: number) => `workouts ${workoutsMet}/${total}`,
     afterMidnight: (days: string) => `Na middernacht ingevuld: ${days}`,
     noParticipation: "geen toestemming om mee te doen",
     adminTag: "beheerder",
@@ -467,18 +388,12 @@ export const t = {
     config: {
       period: "Periode",
       grace: "Gisteren invullen tot",
-      expiry: "Bevestigen kan binnen",
-      maxClaims: "Verzoeken per week",
       workouts: "Trainingen per week",
-      bothCount: "Telt voor beide",
     },
-    yes: "ja",
-    no: "nee",
-    hours: (n: number) => `${n} uur`,
     retention: "Opruimen op",
     cleanupTitle: "Opruimen na de challenge",
     cleanupIntro: (date: string) =>
-      `Op ${date} verwijdert de database vanzelf de check-ins, verzoeken en feedback. De eindstand per deelnemer en de labels blijven. Deze datum is een voorstel en nog niet bevestigd.`,
+      `Op ${date} verwijdert de database vanzelf de check-ins en feedback. De eindstand per deelnemer en de labels blijven. Deze datum is een voorstel en nog niet bevestigd.`,
     cleanupPending: (date: string) => `Nog niet gebeurd. Gepland op ${date}.`,
     cleanupDone: (date: string) => `Gedaan op ${date}.`,
     inactiveTitle: "Accounts zonder activiteit",
@@ -510,13 +425,6 @@ export const t = {
 
 const errorCodes: Record<string, string> = {
   day_closed: "Deze dag is gesloten.",
-  claim_not_possible: "Dit verzoek kan niet. Kies iemand anders.",
-  week_not_open: "Deze week is niet open.",
-  claim_limit_week: "Je hebt het maximale aantal verzoeken voor deze week gedaan.",
-  claim_limit_day: "Je hebt vandaag al veel verzoeken gedaan. Probeer het morgen opnieuw.",
-  cannot_claim_self: "Je kunt jezelf niet opgeven.",
-  free_text_not_allowed: "Je kunt alleen een deelnemer opgeven.",
-  claim_not_open: "Dit verzoek is niet meer open.",
   invalid_name: "Kies een naam van 1 tot 40 tekens.",
   note_too_long: "Je tekst is te lang.",
   invalid_email: "Dit e-mailadres klopt niet.",
@@ -526,7 +434,6 @@ const errorCodes: Record<string, string> = {
   not_allowed: "Dat mag niet.",
   not_eligible: "Deze persoon is nog niet klaar voor het label.",
   note_required: "Schrijf erbij waarom je een uitzondering maakt.",
-  not_free_text: "Dit verzoek bevestigt de ander zelf.",
   invalid_code: "Deze code klopt niet of is verlopen.",
   rate_limited: "Er zijn net te veel mails verstuurd. Probeer het over een paar minuten opnieuw.",
   registration_closed: "Aanmelden is gesloten.",
