@@ -10,6 +10,8 @@ out="${1:-$root/_site}"
 
 rm -rf "$out"
 mkdir -p "$out"
+# Make the path absolute: the script changes folder below, and the workflow passes a relative path.
+out="$(cd "$out" && pwd)"
 
 # 1. The landing page: every tracked file outside the app, the database and repo tooling.
 cd "$root"
@@ -29,5 +31,10 @@ cp -R dist/. "$out/habits/"
 
 # Serve files as they are (no Jekyll processing).
 touch "$out/.nojekyll"
+
+# Never publish a site without the landing page or the app.
+for f in index.html early-access/index.html privacy/index.html CNAME habits/index.html; do
+  [ -s "$out/$f" ] || { echo "Missing in the built site: $f" >&2; exit 1; }
+done
 
 echo "Site ready in $out"
