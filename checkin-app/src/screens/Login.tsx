@@ -6,7 +6,7 @@ import { errorText, t } from "../strings";
 
 const RESEND_SECONDS = 60;
 
-/** Login without a password: a mail with a link and a code. The code also works when the link opens in another browser. */
+/** Login without a password: a mail with a 6-digit code, entered on the same screen. A link would often open in another browser. */
 export function Login({ onDone }: { onDone: () => void }) {
   const backend = useBackend();
   const [email, setEmail] = useState("");
@@ -16,8 +16,6 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(backend.linkError ? t.login.linkFailed : null);
   const [info, setInfo] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
-  // The mail has a link; a code only appears once the mail template includes it (needs own SMTP).
-  const [showCode, setShowCode] = useState(false);
   const codeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -27,8 +25,8 @@ export function Login({ onDone }: { onDone: () => void }) {
   }, [wait]);
 
   useEffect(() => {
-    if (showCode) codeRef.current?.focus();
-  }, [showCode]);
+    if (sentTo) codeRef.current?.focus();
+  }, [sentTo]);
 
   async function send(e?: Event) {
     e?.preventDefault();
@@ -39,7 +37,10 @@ export function Login({ onDone }: { onDone: () => void }) {
     try {
       const to = (sentTo ?? email).trim();
       await backend.sendLoginEmail(to);
-      if (sentTo) setInfo(t.login.resent);
+      if (sentTo) {
+        setInfo(t.login.resent);
+        setCode("");
+      }
       setSentTo(to);
       setWait(RESEND_SECONDS);
     } catch (err) {
@@ -104,35 +105,27 @@ export function Login({ onDone }: { onDone: () => void }) {
         <h1 class="disp page-title">{t.login.checkTitle}</h1>
         <p class="page-sub">{t.login.checkBody(sentTo)}</p>
       </header>
-      <p class="muted small">{t.login.sameBrowser}</p>
-      {!showCode ? (
-        <button type="button" class="link" onClick={() => setShowCode(true)}>
-          {t.login.haveCode}
+      <form class="stack" onSubmit={verify} noValidate>
+        <div class="field">
+          <label for="login-code">{t.login.codeLabel}</label>
+          <input
+            ref={codeRef}
+            id="login-code"
+            class="code-input"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]*"
+            maxLength={10}
+            value={code}
+            onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ""))}
+          />
+        </div>
+        <button type="submit" class="btn" disabled={busy || code.length < 6}>
+          {busy ? t.login.verifying : t.login.verify}
         </button>
-      ) : (
-        <form class="stack" onSubmit={verify} noValidate>
-          <div class="field">
-            <label for="login-code">{t.login.codeLabel}</label>
-            <input
-              ref={codeRef}
-              id="login-code"
-              class="code-input"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={10}
-              value={code}
-              onInput={(e) => setCode((e.target as HTMLInputElement).value.replace(/\D/g, ""))}
-            />
-          </div>
-          <button type="submit" class="btn" disabled={busy || code.length < 6}>
-            {busy ? t.login.verifying : t.login.verify}
-          </button>
-          <p class="err" role="alert">{error}</p>
-        </form>
-      )}
-      {!showCode && error && <p class="err" role="alert">{error}</p>}
+        <p class="err" role="alert">{error}</p>
+      </form>
       {info && <p class="ok small" role="status">{info}</p>}
       <p class="muted small">{t.login.spam}</p>
       <div class="actions-row">
@@ -145,7 +138,6 @@ export function Login({ onDone }: { onDone: () => void }) {
           onClick={() => {
             setSentTo(null);
             setCode("");
-            setShowCode(false);
             setError(null);
             setInfo(null);
           }}

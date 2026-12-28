@@ -113,19 +113,18 @@ Zonder eigen mailserver stuurt Supabase maar een paar mails per uur, alleen naar
 1. **Afzender:** bijvoorbeeld `checkin@commns.nl`. Zet bij de DNS van commns.nl de records die de provider opgeeft voor **SPF** en **DKIM**, plus een **DMARC**-record (begin met `p=none` en een rapportadres). Zonder deze drie belandt de inlogmail vaak in spam.
 2. **Supabase → Authentication → Emails → SMTP Settings:** host, poort, gebruikersnaam en wachtwoord van de provider, afzendernaam `commns`. Dat wachtwoord vul je alleen in het Supabase-dashboard in, nooit in de repo of in een chat.
 3. **Rate limit:** na het koppelen staat Supabase op 30 mails per uur. Er is geen maximum aan deelnemers meer, en elke "opnieuw sturen" telt mee. Reken met ongeveer 1,5 mail per nieuwe deelnemer. Het gratis Brevo-pakket (300 per dag) is dus genoeg voor zo'n 200 nieuwe deelnemers per dag; verwacht je er rond de start meer, neem dan voor januari een betaald pakket zonder daglimiet. Zet vóór de uitnodigingen **Authentication → Rate Limits → emails per hour** op 100 (gratis Brevo, zodat één drukke start niet de hele dag opmaakt) of 500 (betaald).
-4. **Templates** (Authentication → Emails → Templates): zet in **Magic link** en in **Confirm sign up** dezelfde tekst. Eenvoudig, geen afbeeldingen, één link:
+4. **Templates** (Authentication → Emails → Templates): zet in **Magic link** en in **Confirm sign up** dezelfde tekst. Eenvoudig, geen afbeeldingen, geen link:
 
    Onderwerp: `je inlogcode voor commns`
 
    ```html
    <p>Je code om in te loggen bij de check-in van commns:</p>
    <p style="font-size:24px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
-   <p>Of open deze link in dezelfde browser waarin je de code aanvroeg:<br><a href="{{ .ConfirmationURL }}">inloggen bij commns</a></p>
-   <p>De code en de link werken één keer en verlopen na een uur. Heb je dit niet aangevraagd, dan kun je deze mail negeren.</p>
+   <p>Vul deze code in op de pagina waar je hem aanvroeg. Hij werkt één keer en verloopt na een uur. Heb je dit niet aangevraagd, dan kun je deze mail negeren.</p>
    <p>commns</p>
    ```
 
-   Waarom ook een code: een link uit een mail-app opent vaak in een andere browser (bijvoorbeeld vanuit de Instagram-app), en dan is de sessie weg. De code werkt altijd. Het inlogscherm laat het codeveld zien na een tik op "Staat er een code in de mail?".
+   Waarom alleen een code en geen link (28 december 2026): een link uit een mail-app opent vaak in een andere browser, en dan werkt hij niet. Sommige mailprogramma's openen links ook vooraf, en dan is de code al gebruikt. Het codeveld staat direct op het scherm na het aanvragen.
 5. **Testen:** log in met een Gmail-, Outlook- en iCloud-adres en kijk of de mail in de inbox komt, niet in spam.
 
 ## 5. Publiceren op www.commns.nl
@@ -195,9 +194,8 @@ Niet te automatiseren, wel nodig voor livegang. Doe dit met het testproject en d
 
 - [ ] iPhone, Safari: inloggen, check-in, gisteren invullen, feedback sturen
 - [ ] Android, Chrome: hetzelfde
-- [ ] De inloglink openen vanuit de Instagram-app (in-app browser): komt de app goed binnen of is de code nodig?
-- [ ] De inloglink openen vanuit de Gmail-app en vanuit Apple Mail
-- [ ] Inloggen met de code in plaats van de link
+- [ ] Inloggen met de code uit de Gmail-app en uit Apple Mail
+- [ ] Inloggen met de code vanuit de Instagram-app (in-app browser)
 - [ ] Langzame verbinding (in Chrome-ontwikkelaarstools "Slow 4G"): laadschermen, geen dubbele check-in bij twee keer tikken
 - [ ] Liggend scherm
 - [ ] Grotere tekstgrootte (iOS: Instellingen → Beeldscherm en helderheid → Tekstgrootte; Android: Lettergrootte)
