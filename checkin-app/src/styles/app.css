@@ -1328,3 +1328,25 @@ select,
   align-items: center;
   gap: 8px;
 }
+
+/* ---------- Privacy statement ---------- */
+
+.privacy-section {
+  display: grid;
+  gap: var(--space-3);
+}
+.privacy-section h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 400;
+}
+.privacy-section p,
+.privacy-section ul {
+  margin: 0;
+  max-width: 60ch;
+}
+.privacy-section ul {
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--space-2);
+}

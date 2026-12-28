@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the whole site for GitHub Pages into one folder:
-# the landing page exactly as it is in the repository root, plus the check-in app under /checkin/.
+# the landing page exactly as it is in the repository root, plus the check-in app under /habits/.
 # Usage: checkin-app/scripts/build-site.sh [output folder, default _site]
 # Needs VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the environment (or checkin-app/.env.local).
 set -euo pipefail
@@ -21,11 +21,11 @@ git ls-files | while IFS= read -r f; do
   cp "$f" "$out/$f"
 done
 
-# 2. The check-in app under /checkin/.
+# 2. The check-in app under /habits/.
 cd "$root/checkin-app"
 npm run build
-mkdir -p "$out/checkin"
-cp -R dist/. "$out/checkin/"
+mkdir -p "$out/habits"
+cp -R dist/. "$out/habits/"
 
 # Serve files as they are (no Jekyll processing).
 touch "$out/.nojekyll"

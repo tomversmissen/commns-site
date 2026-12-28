@@ -402,10 +402,66 @@ export const t = {
     lastActive: (date: string) => `laatst actief ${date}`,
   },
 
+  /** Changing this text? Also change `version` and challenge_config.participation_policy_version (README ch. 8). */
   privacyPage: {
-    title: "Privacyverklaring",
-    version: "versie placeholder-2026-12",
-    body: "Deze pagina wordt vervangen door de definitieve privacyverklaring van commns. Tot die tijd is dit een tijdelijke tekst.",
+    title: "Privacy bij common habits",
+    version: "versie 2026-12-28",
+    intro: "Kort en duidelijk: welke gegevens de check-in app van je heeft, waarom, en hoe je ze weer weghaalt.",
+    sections: [
+      {
+        title: "Wie zijn wij",
+        body: ["commns is een merk van Steffen Visser en Tom Versmissen. Het bedrijf Commns B.V. is in oprichting. Zolang de B.V. er nog niet is, zijn Steffen en Tom samen verantwoordelijk voor je gegevens. Vragen? Mail naar tom@commns.nl."],
+      },
+      {
+        title: "Welke gegevens",
+        body: ["Als je meedoet met common habits, bewaren we:"],
+        list: [
+          "je e-mailadres, om in te loggen;",
+          "de naam die je in de app kiest;",
+          "je toestemming om mee te doen: wanneer je die gaf en bij welke versie van deze tekst;",
+          "je check-ins: per dag of je de vier dagelijkse gewoontes haalde, of je trainde, en wanneer je incheckte;",
+          "je feedback aan commns;",
+          "je eindstand en of je het label pre-launch member kreeg.",
+        ],
+        after: ["We gebruiken in de app geen advertentie- of trackingcookies en geen analytics. Je browser onthoudt alleen dat je bent ingelogd."],
+      },
+      {
+        title: "Waarom",
+        body: [
+          "Om de challenge te laten werken: je check-ins bijhouden en bepalen wie het label pre-launch member krijgt. Dat doen we omdat je meedoet en daar toestemming voor gaf.",
+          "Om van je feedback te leren, zodat de challenge en commns beter worden. Gebruiken we iets uit je feedback in onze content, dan altijd zonder je naam.",
+        ],
+      },
+      {
+        title: "Wie ziet wat",
+        body: ["Je naam, je e-mailadres, je check-ins en je feedback ziet alleen commns. Andere deelnemers zien in de app niets van jou. Zij zien alleen hoeveel mensen er meedoen en hoeveel er nog in de running zijn."],
+      },
+      {
+        title: "Wie helpt ons",
+        body: ["We verkopen je gegevens nooit. Wel gebruiken we een paar diensten die ze voor ons opslaan of versturen:"],
+        list: [
+          "Supabase: de database en het inloggen. De database staat in Frankfurt.",
+          "Brevo: het versturen van de mail met je inlogcode.",
+          "GitHub Pages: de hosting van commns.nl. GitHub bewaart om veiligheidsredenen het IP-adres van bezoekers.",
+        ],
+        after: ["De database staat in de EU, maar deze diensten kunnen ook gegevens buiten de EU verwerken, zoals in de Verenigde Staten en Singapore. Dat doen ze onder de modelcontracten van de Europese Commissie of het EU-VS-gegevensprivacykader."],
+      },
+      {
+        title: "Hoe lang",
+        body: [
+          "Op 14 februari 2027 verwijderen we alle check-ins en feedback. We bewaren dan alleen je eindstand en je label.",
+          "Je e-mailadres, je naam, je eindstand en je label bewaren we zolang je account bestaat. Je kunt je account altijd zelf verwijderen. Dan zijn al je gegevens direct uit de app weg.",
+        ],
+      },
+      {
+        title: "Je rechten",
+        body: [
+          "Onder Ik zie je wat er van je bewaard wordt en kun je je hele account verwijderen. Onder Feedback kun je elk eigen bericht verwijderen.",
+          "Je mag altijd vragen welke gegevens we van je hebben, ze laten aanpassen of laten verwijderen, en bezwaar maken. Je kunt je toestemming ook altijd intrekken. Mail naar tom@commns.nl, we reageren binnen een maand.",
+          "Ben je het niet eens met hoe we met je gegevens omgaan, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl).",
+        ],
+      },
+    ] as { title: string; body: string[]; list?: string[]; after?: string[] }[],
     back: "Terug",
   },
 

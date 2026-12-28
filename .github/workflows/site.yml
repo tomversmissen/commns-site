@@ -1,4 +1,4 @@
-# Builds and publishes www.commns.nl: the landing page as it is, plus the check-in app under /checkin/.
+# Builds and publishes www.commns.nl: the landing page as it is, plus the check-in app under /habits/.
 #
 # Pull requests: only tests and a build (nothing is published).
 # Push to main: publish to GitHub Pages, but ONLY when both are set up (see supabase/README.md, go-live):

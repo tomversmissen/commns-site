@@ -1,6 +1,6 @@
 # check-in · commns
 
-De check-in app voor common habits (2 t/m 31 januari 2027). Komt online op www.commns.nl/checkin/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
+De check-in app voor common habits (2 t/m 31 januari 2027). Komt online op www.commns.nl/habits/, naast de landingspagina in de hoofdmap van deze repo. De landingspagina zelf verandert niet.
 
 De app is alleen voor de check-ins van de challenge (wie krijgt het label pre-launch member) en voor feedback aan commns. Er is geen feed en er zijn geen foto's: praten en foto's delen gebeurt in de community (besluit 18 december 2026). Deelnemers zien elkaars check-ins niet.
 
@@ -34,7 +34,7 @@ npm install
 npm run dev:mock
 ```
 
-Open http://localhost:5173/checkin/. Op je telefoon kijken: gebruik het adres dat Vite toont onder "Network" (telefoon en laptop op hetzelfde wifi).
+Open http://localhost:5173/habits/. Op je telefoon kijken: gebruik het adres dat Vite toont onder "Network" (telefoon en laptop op hetzelfde wifi).
 
 De gele balk bovenin bestaat alleen in de nepdata-modus. Daarmee zet je de klok op een ander moment (voor de start, een ochtend waarop gisteren nog open is, 1 februari, na het opruimen), kies je een scenario en wissel je tussen ingelogd, uitgelogd en nieuw account. Beheer zit onder Ik. Nepdata gaat nooit naar een server en kan niet in een productiebuild terechtkomen: `npm run build` weigert de mock-modus en controleert achteraf de bestanden.
 
@@ -71,7 +71,7 @@ Zet de klok niet op of na de opruimdatum (14 februari 2027) tenzij je dat wilt t
 | `npm test` | Alle tests: voortgangsregels, CSV-hulpjes, en de database (de echte migraties in een lokale Postgres, zonder Docker) |
 | `npm run typecheck` | TypeScript-controle |
 | `npm run build` | Productiebuild naar `dist/`, met controle op nepdata en externe domeinen |
-| `scripts/build-site.sh` | De hele site zoals GitHub hem publiceert: landingspagina plus `/checkin/`, in `_site/` |
+| `scripts/build-site.sh` | De hele site zoals GitHub hem publiceert: landingspagina plus `/habits/`, in `_site/` |
 
 ## 3. Een Supabase-project inrichten
 
@@ -88,8 +88,8 @@ Geldt voor het testproject en het productieproject. Het testproject `commns-chec
    ```
 
 4. **Authentication → URL Configuration**
-   - Site URL: `https://www.commns.nl/checkin/` (test: `http://localhost:5173/checkin/`)
-   - Redirect URLs: `https://www.commns.nl/checkin/` en `https://commns.nl/checkin/`. Voor het testproject ook `http://localhost:5173/checkin/`.
+   - Site URL: `https://www.commns.nl/habits/` (test: `http://localhost:5173/habits/`)
+   - Redirect URLs: `https://www.commns.nl/habits/` en `https://commns.nl/habits/`. Voor het testproject ook `http://localhost:5173/habits/`.
    De app stuurt als terugkeeradres altijd het adres waarop hij zelf draait. Staat dat adres niet in de lijst, dan stuurt Supabase mensen naar de Site URL.
 5. **Authentication → Sign In / Providers → Email**
    - Email aan, nieuwe gebruikers toestaan aan.
@@ -132,7 +132,7 @@ Zonder eigen mailserver stuurt Supabase maar een paar mails per uur, alleen naar
 De workflow `.github/workflows/site.yml` doet twee dingen:
 
 - **Bij een pull request:** typecheck, alle tests en een build. Er wordt niets gepubliceerd.
-- **Bij een push naar `main`:** bouwt de hele site (de landingspagina precies zoals hij in de repo staat, plus de app onder `/checkin/`) en publiceert die op GitHub Pages. Dat gebeurt alleen als de twee instellingen hieronder gezet zijn. Tot die tijd blijft de site werken zoals nu.
+- **Bij een push naar `main`:** bouwt de hele site (de landingspagina precies zoals hij in de repo staat, plus de app onder `/habits/`) en publiceert die op GitHub Pages. Dat gebeurt alleen als de twee instellingen hieronder gezet zijn. Tot die tijd blijft de site werken zoals nu.
 
 Eenmalig, door Tom (eigenaar van de repo), op het moment van livegang:
 
@@ -153,15 +153,15 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 - [ ] Migraties 01 t/m 12 uitgevoerd, controle-query's uit stap 3 kloppen (testklok leeg, cron-job actief, bucket weg)
 - [ ] URL Configuration: Site URL en beide redirect-adressen
 - [ ] Email: OTP 1 uur, 6 cijfers; sessies zonder time-box; CAPTCHA uit
-- [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met code en link, getest met Gmail, Outlook en iCloud
+- [ ] SMTP gekoppeld, SPF, DKIM en DMARC staan, templates met alleen de code, getest met Gmail, Outlook en iCloud
 - [ ] Rate limit e-mail op 100 per uur (gratis Brevo) of 500 (betaald pakket)
 - [ ] Instellingen nagelopen: data, `workouts_per_week`, `retention_delete_content_after`, `registration_open`, `max_participants` (zie Open besluiten)
 
 **Privacy**
 
-- [ ] Definitieve privacyverklaring vervangt de tijdelijke tekst (`src/app.tsx`, functie `Privacy`, en `privacyPage` in `src/strings.ts`)
+- [ ] Privacyverklaring goedgekeurd door Steffen (tekst en versie staan in `privacyPage` in `src/strings.ts`)
 - [ ] Nieuwe versie gezet, zodat toestemmingen bij de juiste tekst horen:
-      `update public.challenge_config set participation_policy_version = '2026-12-xx';`
+      `update public.challenge_config set participation_policy_version = '2026-12-28';`
 - [ ] Bewaartermijn juridisch bevestigd (of datum aangepast)
 - [ ] Verwerkersovereenkomsten met Supabase en de mailprovider
 
@@ -170,7 +170,7 @@ Lokaal precies dezelfde site bouwen: `checkin-app/scripts/build-site.sh` (uitvoe
 - [ ] Pull request gereviewd en gemerged door Steffen en Tom
 - [ ] Repo-variabelen `VITE_SUPABASE_URL` en `VITE_SUPABASE_PUBLISHABLE_KEY` gezet
 - [ ] Pages-bron op GitHub Actions, workflow groen
-- [ ] www.commns.nl ziet er hetzelfde uit als ervoor; www.commns.nl/checkin/ laadt; commns.nl/checkin/ stuurt door
+- [ ] www.commns.nl ziet er hetzelfde uit als ervoor; www.commns.nl/habits/ laadt; commns.nl/habits/ stuurt door
 
 **Na de eerste login**
 

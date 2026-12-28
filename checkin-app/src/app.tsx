@@ -16,7 +16,7 @@ import { t } from "./strings";
 
 type Route = "today" | "week" | "feedback" | "me" | "privacy" | "admin";
 
-// Hash routing: GitHub Pages cannot rewrite deep links, so /checkin/#/week instead of /checkin/week.
+// Hash routing: GitHub Pages cannot rewrite deep links, so /habits/#/week instead of /habits/week.
 function readRoute(): Route {
   const h = location.hash.replace(/^#\/?/, "");
   return (["week", "feedback", "me", "privacy", "admin"] as const).find((r) => h.startsWith(r)) ?? "today";
@@ -136,14 +136,21 @@ function AdminLoader({ refreshKey }: { refreshKey: number }) {
 }
 
 function Privacy({ back }: { back: string }) {
-  // PLACEHOLDER: replace with the final privacy statement (to-do item 12, legal review).
   return (
     <div class="screen">
       <header class="page-head band">
         <h1 class="disp page-title">{t.privacyPage.title}</h1>
         <p class="lbl muted">{t.privacyPage.version}</p>
       </header>
-      <p class="page-sub">{t.privacyPage.body}</p>
+      <p class="page-sub">{t.privacyPage.intro}</p>
+      {t.privacyPage.sections.map((s) => (
+        <section key={s.title} class="privacy-section">
+          <h2>{s.title}</h2>
+          {s.body.map((p) => <p key={p}>{p}</p>)}
+          {s.list && <ul>{s.list.map((i) => <li key={i}>{i}</li>)}</ul>}
+          {s.after?.map((p) => <p key={p}>{p}</p>)}
+        </section>
+      ))}
       <a class="link" href={back}>{t.privacyPage.back}</a>
     </div>
   );
